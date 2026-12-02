@@ -220,7 +220,7 @@ func ytdlGroups(formats []downloader.YtFormat) []ytdlGroup {
 				isM4a = true
 			}
 			name = f.Acodec + "-" + f.Ext
-			format = f.ID
+			format = f.ID + "/ba/b"
 		case f.Height > 0:
 			fps := ""
 			if f.Fps > 0 {
@@ -231,7 +231,9 @@ func ytdlGroups(formats []downloader.YtFormat) []ytdlGroup {
 			if isM4a && f.Ext == "mp4" {
 				baExt = "[ext=m4a]"
 			}
-			format = fmt.Sprintf("%s+ba%s/b[height=?%d]", f.ID, baExt, f.Height)
+			// the format id of the list, else the same height (YouTube gives other ids at the
+			// download sometimes: "Requested format is not available")
+			format = fmt.Sprintf("%s+ba%s/b[height=?%d]/bv*[height<=?%d]+ba/b[height<=?%d]", f.ID, baExt, f.Height, f.Height, f.Height)
 		default:
 			continue
 		}

@@ -241,6 +241,7 @@ func main() {
 	userMap := app.GetUserMap()
 	startTime := app.GetStartTime()
 	ext.SetBotStartTime(startTime)
+	ext.StartYtdlpUpdater() // tjdl (yt-dlp) to its latest release now and every 6 hours
 
 	if sessPool != nil {
 		uploader.SetSessionPool(sessPool, cfg.DumpChatID)

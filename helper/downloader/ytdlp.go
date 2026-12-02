@@ -68,6 +68,10 @@ func (y *YtDlpDownloader) Download(ctx context.Context, link, outDir, customForm
 	}
 
 	if customFormat != "" {
+		// never "Requested format is not available": the best there is at the end
+		if !strings.HasSuffix(customFormat, "/b") && !strings.HasSuffix(customFormat, "/best") {
+			customFormat += "/bv*+ba/b"
+		}
 		args = append(args, "-f", customFormat)
 	} else {
 		args = append(args, "-f", "bv*+ba/b")

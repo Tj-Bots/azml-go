@@ -3023,7 +3023,7 @@ func (m *LeechModule) sendLogStart(ctx context.Context, msg *types.MessageContex
 	} else if ext.IsURL(source) || strings.HasPrefix(source, "https://t.me/") {
 		src = fmt.Sprintf("<a href=\"%s\">Click Here</a>", telegram.EscapeHTML(source))
 	}
-	text := fmt.Sprintf("➲ <b><u>Leech Started </u></b>🏁\n┠\n┠ <b>User :</b> %s ( #ID%d )\n<b>╰</b> <b>Source :</b> %s", mention, msg.UserID, src)
+	text := fmt.Sprintf("➲ <b><u>Leech Started </u></b>🏁\n┃\n┠ <b>User :</b> %s ( #ID%d )\n<b>╰</b> <b>Source :</b> %s", mention, msg.UserID, src)
 	id, err := m.sender.SendMessage(ctx, logPeer, text, 0, nil)
 	if err != nil {
 		log.Printf("[LEECH] log start message failed: %v", err)
@@ -3087,7 +3087,7 @@ func (m *LeechModule) sendPMStart(ctx context.Context, msg *types.MessageContext
 	}
 	text := "➲ <b><u>Task Started </u></b>🏁"
 	if link != "" && !config.Get().SafeMode {
-		text += fmt.Sprintf("\n┠\n<b>╰</b> <b>Link:</b> <a href=\"%s\">Click Here</a>", telegram.EscapeHTML(link))
+		text += fmt.Sprintf("\n┃\n<b>╰</b> <b>Link:</b> <a href=\"%s\">Click Here</a>", telegram.EscapeHTML(link))
 	}
 	id, err := m.sender.SendMessage(ctx, &tg.InputPeerUser{UserID: msg.UserID, AccessHash: telegram.GetUserAccessHash(msg.UserID)}, text, 0, nil)
 	if err != nil {

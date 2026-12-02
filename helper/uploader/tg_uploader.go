@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -694,26 +693,25 @@ func (u *TelegramUploader) UploadFile(ctx context.Context, peer tg.InputPeerClas
 
 		isUserUpload := clientToUse == u.userClient && u.userClient != nil
 		uploadClients := []*tg.Client{clientToUse}
+		// a worker sends a part and waits for Telegram's answer: several workers on each
+		// connection keep it busy (parts in flight), that is the speed, not the encryption
 		numWorkers := 8
-		maxWorkers := 8
+		maxWorkers := 96
 		if clientToUse == u.botClient && len(u.botUpClients) > 0 {
 			uploadClients = u.botUpClients // several connections of the bot
-			numWorkers, maxWorkers = 16, 20
+			numWorkers = 24
 		}
 		if isUserUpload {
 			if len(u.userClients) > 0 {
 				uploadClients = u.userClients
 			}
-			numWorkers = len(uploadClients)
-			if numWorkers < 14 {
-				numWorkers = 14
+			numWorkers = len(uploadClients) * 4
+			if numWorkers < 16 {
+				numWorkers = 16
 			}
-			maxWorkers = 20
 		}
-		if envVal := os.Getenv("UPLOAD_THREADS"); envVal != "" {
-			if val, pErr := strconv.Atoi(envVal); pErr == nil && val > 0 {
-				numWorkers = val
-			}
+		if t := config.Get().UploadThreads; t > 0 { // UPLOAD_THREADS (/bs)
+			numWorkers = t
 		}
 		if numWorkers > maxWorkers {
 			numWorkers = maxWorkers
@@ -721,6 +719,7 @@ func (u *TelegramUploader) UploadFile(ctx context.Context, peer tg.InputPeerClas
 		if numWorkers < 2 {
 			numWorkers = 2
 		}
+		log.Printf("[AZML-Go Uploader] %d parts at once over %d connection(s)", numWorkers, len(uploadClients))
 		if int(totalParts) < numWorkers {
 			numWorkers = int(totalParts)
 		}

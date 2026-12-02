@@ -75,6 +75,7 @@ type Config struct {
 	TorBoxUserTasks           int    // TorBox torrents one user may run at once (0 = no limit)
 	SafeMode                  bool
 	PmAccess                  bool
+	UploadThreads             int  // parts uploaded at once (0 = auto)
 	UserTransmission          bool // the user session uploads every file (also under 2GB)
 	DumpForAll                bool // /dump (join the Dump channel) for everyone, not only premium
 	SetCommands               bool
@@ -257,6 +258,7 @@ func buildConfig() Config {
 		TorBoxUserTasks:           getEnvInt("TORBOX_USER_TASKS", 1),
 		SafeMode:                  getEnvBool("SAFE_MODE", false),
 		PmAccess:                  getEnvBool("PM_ACCESS", false),
+		UploadThreads:             getEnvInt("UPLOAD_THREADS", 0),
 		UserTransmission:          getEnvBool("USER_TRANSMISSION", getEnvBool("USER_UPLOAD", false)),
 		DumpForAll:                getEnvBool("DUMP_FOR_ALL", false),
 		SetCommands:               getEnvBool("SET_COMMANDS", true),
@@ -573,6 +575,8 @@ func UpdateConfigVar(key, val string) error {
 		GlobalConfig.WebPincode = val == "true" || val == "1"
 	case "SET_COMMANDS":
 		GlobalConfig.SetCommands = val == "true" || val == "1"
+	case "UPLOAD_THREADS":
+		GlobalConfig.UploadThreads, _ = strconv.Atoi(val)
 	case "USER_TRANSMISSION":
 		GlobalConfig.UserTransmission = val == "true" || val == "1"
 	case "PM_ACCESS":
@@ -794,6 +798,7 @@ func configMapLocked() map[string]string {
 		"TORBOX_USER_TASKS":            strconv.Itoa(GlobalConfig.TorBoxUserTasks),
 		"SAFE_MODE":                    strconv.FormatBool(GlobalConfig.SafeMode),
 		"PM_ACCESS":                    strconv.FormatBool(GlobalConfig.PmAccess),
+		"UPLOAD_THREADS":               strconv.Itoa(GlobalConfig.UploadThreads),
 		"USER_TRANSMISSION":            strconv.FormatBool(GlobalConfig.UserTransmission),
 		"DUMP_FOR_ALL":                 strconv.FormatBool(GlobalConfig.DumpForAll),
 		"SET_COMMANDS":                 strconv.FormatBool(GlobalConfig.SetCommands),

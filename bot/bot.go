@@ -1193,6 +1193,29 @@ func (b *BotApp) Start(ctx context.Context) error {
 		} else {
 			log.Printf("[AZML-Go Bot Client] Upload pool failed: %v", pErr)
 		}
+		// every big upload opens its own connections on the media servers (user session: 14,
+		// bot: 8), so parallel uploads do not split the same ones
+		if b.uploader != nil {
+			api, hash, token := cfg.TelegramAPI, cfg.TelegramHash, cfg.BotToken
+			b.uploader.SetTaskPoolFactory(func(tctx context.Context, user bool) ([]*tg.Client, func()) {
+				var data *session.Data
+				n := 9
+				if user {
+					data, _ = telegram.ParseSessionData(tctx, config.Get().UserSessionString)
+					n = 15
+				} else {
+					data, _ = (&session.Loader{Storage: newDBSession(token)}).Load(tctx)
+				}
+				if data == nil {
+					return nil, func() {}
+				}
+				p, err := telegram.StartUserClientPool(tctx, api, hash, data, nil, n)
+				if err != nil || p == nil || len(p.Clients()) == 0 {
+					return nil, func() {}
+				}
+				return p.Clients(), p.Close
+			})
+		}
 		// then the same connections on Telegram's media servers, like the user session:
 		// uploads there are much faster (Pyrogram's is_media sessions)
 		go func() {

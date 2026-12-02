@@ -140,6 +140,23 @@ type TelegramUploader struct {
 	userUp       *uploader.Uploader
 	sessPool     *pool.SessionPool
 	dumpChatID   int64
+	// taskPool: new connections only for one upload (user = the user session, else the bot),
+	// like Pyrogram's new session per file: parallel tasks do not share the same few
+	// connections, each gets the full speed. nil / no clients = the shared ones.
+	taskPool func(ctx context.Context, user bool) ([]*tg.Client, func())
+}
+
+// taskPools: uploads with their own connections now, per kind (the rest use the shared ones)
+var (
+	taskPoolsMu sync.Mutex
+	taskPools   = map[bool]int{}
+)
+
+const maxTaskPools = 4
+
+// SetTaskPoolFactory: how an upload opens its own connections.
+func (u *TelegramUploader) SetTaskPoolFactory(f func(ctx context.Context, user bool) ([]*tg.Client, func())) {
+	u.taskPool = f
 }
 
 func NewTelegramUploader(botClient *tg.Client, userClient *tg.Client) *TelegramUploader {
@@ -708,6 +725,27 @@ func (u *TelegramUploader) UploadFile(ctx context.Context, peer tg.InputPeerClas
 			numWorkers = len(uploadClients) * 4
 			if numWorkers < 16 {
 				numWorkers = 16
+			}
+		}
+		// a big file: its own connections (at most maxTaskPools uploads at once of a kind)
+		if u.taskPool != nil && fileSize >= 50*1024*1024 && (isUserUpload || clientToUse == u.botClient) {
+			taskPoolsMu.Lock()
+			free := taskPools[isUserUpload] < maxTaskPools
+			if free {
+				taskPools[isUserUpload]++
+			}
+			taskPoolsMu.Unlock()
+			if free {
+				defer func() {
+					taskPoolsMu.Lock()
+					taskPools[isUserUpload]--
+					taskPoolsMu.Unlock()
+				}()
+				if own, closeOwn := u.taskPool(ctx, isUserUpload); len(own) > 0 {
+					defer closeOwn()
+					uploadClients = own
+					numWorkers = len(own) * 4
+				}
 			}
 		}
 		if t := config.Get().UploadThreads; t > 0 { // UPLOAD_THREADS (/bs)

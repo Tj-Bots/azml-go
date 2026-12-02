@@ -20,6 +20,7 @@ import (
 	"azml-go/helper/uploader"
 	"azml-go/types"
 
+	"github.com/gotd/td/session"
 	td "github.com/gotd/td/telegram"
 	tdDownloader "github.com/gotd/td/telegram/downloader"
 	"github.com/gotd/td/telegram/updates"
@@ -1192,6 +1193,24 @@ func (b *BotApp) Start(ctx context.Context) error {
 		} else {
 			log.Printf("[AZML-Go Bot Client] Upload pool failed: %v", pErr)
 		}
+		// then the same connections on Telegram's media servers, like the user session:
+		// uploads there are much faster (Pyrogram's is_media sessions)
+		go func() {
+			data, err := (&session.Loader{Storage: newDBSession(cfg.BotToken)}).Load(ctx)
+			if err != nil || data == nil {
+				log.Printf("[AZML-Go Bot Client] Media upload pool: no saved session (%v), the normal pool stays", err)
+				return
+			}
+			p, err := telegram.StartUserClientPool(ctx, cfg.TelegramAPI, cfg.TelegramHash, data, nil, 9)
+			if err != nil || p == nil || len(p.Clients()) == 0 {
+				log.Printf("[AZML-Go Bot Client] Media upload pool failed (%v), the normal pool stays", err)
+				return
+			}
+			if b.uploader != nil {
+				b.uploader.SetBotUploadClients(p.Clients())
+			}
+			log.Printf("[AZML-Go Bot Client] Upload pool on the media servers (%d connections)", len(p.Clients()))
+		}()
 
 		// Register all bot commands in Telegram's autocomplete list
 		b.registerBotCommands(ctx)

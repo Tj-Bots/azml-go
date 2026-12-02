@@ -70,6 +70,7 @@ var configVarKeys = []string{
 	"SAFE_MODE",
 	"AUTO_DELETE_MESSAGE_DURATION",
 	"PM_ACCESS",
+	"USER_TRANSMISSION",
 	"DUMP_FOR_ALL",
 	"SET_COMMANDS",
 	"WEB_PINCODE",
@@ -160,6 +161,7 @@ var defaultVarValues = map[string]string{
 	"STATUS_LIMIT":                 "4",
 	"LEECH_SPLIT_SIZE":             "0",
 	"AS_DOCUMENT":                  "false",
+	"USER_TRANSMISSION":            "false",
 	"AUTO_THUMBNAIL":               "false",
 	"EQUAL_SPLITS":                 "false",
 	"MEDIA_GROUP":                  "false",
@@ -396,6 +398,8 @@ func (m *BotSettingsModule) buildSessionMenu() (string, *telegram.ButtonMaker) {
 	btn.IButton("Set Session String", "botset prompt_session")
 	if hasSession {
 		btn.IButtonStyled("Reset Session", "botset resetsession", "danger")
+		btn.Row()
+		btn.IButton("Get Session String", "botset getsession")
 	}
 	btn.Row()
 	btn.IButtonStyled("◀️", "botset back", "primary")
@@ -840,6 +844,30 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 1)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Send session string in chat...", false)
+
+	case "getsession":
+		// the session string, only to the owner, only in his PM, deleted after 60 seconds
+		ss := config.Get().UserSessionString
+		if !telegram.IsOwner(fromUID) {
+			_ = m.sender.AnswerCallback(ctx, queryID, "Only the Owner can get the session string!", true)
+			return
+		}
+		if ss == "" {
+			_ = m.sender.AnswerCallback(ctx, queryID, "No session string is set", true)
+			return
+		}
+		pm := &tg.InputPeerUser{UserID: fromUID, AccessHash: telegram.GetUserAccessHash(fromUID)}
+		id, err := m.sender.SendMessage(ctx, pm, "㊂ <b><u>User Session String :</u></b>\n\n<code>"+telegram.EscapeHTML(ss)+
+			"</code>\n\n<i>Keep it secret: it opens the account. This message is deleted in 60 seconds.</i>", 0, nil)
+		if err != nil || id == 0 {
+			_ = m.sender.AnswerCallback(ctx, queryID, "Start the bot in PM first, then try again", true)
+			return
+		}
+		go func() {
+			time.Sleep(60 * time.Second)
+			_ = m.sender.DeleteMessage(context.Background(), pm, []int{id})
+		}()
+		_ = m.sender.AnswerCallback(ctx, queryID, "Sent to your PM, deleted in 60 seconds", true)
 
 	case "resetsession":
 		ext.ClearPendingBotSettingSession(fromUID)

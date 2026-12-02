@@ -594,12 +594,18 @@ func (u *TelegramUploader) UploadFile(ctx context.Context, peer tg.InputPeerClas
 			targetUploadChatID = fromChatID
 		}
 
-		// The user session uploads over its own pool (14+ connections) – much faster than the bot.
-		if os.Getenv("USER_UPLOAD") == "true" && u.userClient != nil && u.userUp != nil &&
-			transitBinChatID < 0 && telegram.ResolveUserChannelHash(ctx, u.userClient, transitBinChatID) != 0 {
+		// USER_TRANSMISSION: the user session uploads every file over its own pool (14+
+		// connections), much faster than the bot; like a >2GB file, into our channel (the leech
+		// log, else the dump channel), the bot copies it on from there
+		ours := effectiveLogChatID
+		if ours == 0 {
+			ours = transitBinChatID
+		}
+		if cfg != nil && cfg.UserTransmission && u.userClient != nil && u.userUp != nil &&
+			ours < 0 && telegram.ResolveUserChannelHash(ctx, u.userClient, ours) != 0 {
 			clientToUse = u.userClient
-			targetUploadChatID = transitBinChatID
-			log.Printf("[AZML-Go Uploader] User session selected for upload (dump chat %d, %d connections)", targetUploadChatID, len(u.userClients))
+			targetUploadChatID = ours
+			log.Printf("[AZML-Go Uploader] User session selected for upload (USER_TRANSMISSION, chat %d, %d connections)", targetUploadChatID, len(u.userClients))
 		}
 
 		// Multi-worker bot upload routing:

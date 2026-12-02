@@ -299,9 +299,11 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 			m.sender.DeleteWithCommand(ctx, peer, msgID)
 			return
 		}
-		if left := statusPressWait(peer, msgID); left > 0 {
-			_ = m.sender.AnswerCallback(ctx, queryID, fmt.Sprintf("Don't spam! Wait %.1fs", left.Seconds()), false)
-			return
+		if parts[1] == "ref" { // only the refresh waits; turning pages is free
+			if left := statusPressWait(peer, msgID); left > 0 {
+				_ = m.sender.AnswerCallback(ctx, queryID, fmt.Sprintf("Don't spam! Wait %.1fs", left.Seconds()), false)
+				return
+			}
 		}
 	}
 

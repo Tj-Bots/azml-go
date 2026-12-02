@@ -64,8 +64,11 @@ func StartUserClientPool(
 				return
 			}
 
+			// on Telegram's media servers, like the upload sessions of Pyrogram / wzgram
+			// (is_media=True): the normal servers give much less for big uploads
 			subClient := telegram.NewClient(appID, appHash, telegram.Options{
 				SessionStorage: storage,
+				Resolver:       MediaResolver(),
 				NoUpdates:      true,
 			})
 

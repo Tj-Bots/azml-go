@@ -20,6 +20,10 @@ var mediaDCAddrs = map[int]string{
 	4: "149.154.164.250",
 }
 
+// MediaResolver: every connection on the media servers of its DC (uploads and downloads go
+// there, like Pyrogram's is_media sessions), the normal servers when they do not answer.
+func MediaResolver() dcs.Resolver { return mediaResolver{plain: dcs.Plain(dcs.PlainOptions{})} }
+
 // mediaResolver sends every connection of this client to the media server of the DC
 // (when there is one), with the account's normal auth key – like wzgram's media sessions.
 type mediaResolver struct {
@@ -28,14 +32,20 @@ type mediaResolver struct {
 }
 
 func (r mediaResolver) Primary(ctx context.Context, dc int, list dcs.List) (transport.Conn, error) {
-	if ip, ok := mediaDCAddrs[dc]; ok && (r.on == nil || r.on.Load()) {
+	if r.on == nil || r.on.Load() {
 		media := list
-		media.Options = []tg.DCOption{{ID: dc, IPAddress: ip, Port: 443}}
-		for _, o := range list.Options {
+		media.Options = nil
+		if ip, ok := mediaDCAddrs[dc]; ok {
+			media.Options = append(media.Options, tg.DCOption{ID: dc, IPAddress: ip, Port: 443})
+		}
+		for _, o := range list.Options { // the media servers Telegram lists for the DC
 			if o.ID == dc && o.MediaOnly && !o.CDN && !o.Ipv6 && !o.TCPObfuscatedOnly {
 				o.MediaOnly = false
 				media.Options = append(media.Options, o)
 			}
+		}
+		if len(media.Options) == 0 {
+			return r.plain.Primary(ctx, dc, list)
 		}
 		if conn, err := r.plain.Primary(ctx, dc, media); err == nil {
 			return conn, nil

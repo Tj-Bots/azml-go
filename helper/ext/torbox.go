@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -290,9 +291,9 @@ func TorBoxTorrent(ctx context.Context, magnetOrFile string, onProgress func(TBP
 		return nil, nil, "", fmt.Errorf("TorBox: the torrent was not added")
 	}
 	id := *cr.TorrentID
-	cleanup := func() {
+	cleanup := tbTrack(func() {
 		tbDelete("/torrents/controltorrent", map[string]interface{}{"torrent_id": id, "operation": "delete"})
-	}
+	})
 	it, err := tbWait(ctx, "torrents", id, onProgress)
 	if err != nil {
 		cleanup()
@@ -339,9 +340,9 @@ func TorBoxWeb(ctx context.Context, link string, onProgress func(TBProgress)) ([
 	if id == 0 {
 		return nil, nil, "", fmt.Errorf("TorBox: the link was not added")
 	}
-	cleanup := func() {
+	cleanup := tbTrack(func() {
 		tbDelete("/webdl/controlwebdownload", map[string]interface{}{"webdl_id": id, "operation": "delete"})
-	}
+	})
 	it, err := tbWait(ctx, "webdl", id, onProgress)
 	if err != nil {
 		cleanup()
@@ -353,6 +354,53 @@ func TorBoxWeb(ctx context.Context, link string, onProgress func(TBProgress)) ([
 		return nil, nil, it.Name, err
 	}
 	return files, cleanup, it.Name, nil
+}
+
+// The items of the running tasks on TorBox: a cancel or the end of a task removes its item; a
+// restart (/restart, Heroku's SIGTERM) removes all of them (TorBoxCleanupAll), nothing stays.
+var (
+	tbActiveMu sync.Mutex
+	tbActive   = map[int]func(){}
+	tbActiveN  int
+)
+
+// tbTrack: del once (a second call does nothing), known to TorBoxCleanupAll until then.
+func tbTrack(del func()) func() {
+	tbActiveMu.Lock()
+	tbActiveN++
+	n := tbActiveN
+	var once sync.Once
+	run := func() {
+		once.Do(func() {
+			tbActiveMu.Lock()
+			delete(tbActive, n)
+			tbActiveMu.Unlock()
+			del()
+		})
+	}
+	tbActive[n] = run
+	tbActiveMu.Unlock()
+	return run
+}
+
+// TorBoxCleanupAll: removes from TorBox every item of a task still running (before a restart).
+func TorBoxCleanupAll() {
+	tbActiveMu.Lock()
+	var all []func()
+	for _, f := range tbActive {
+		all = append(all, f)
+	}
+	tbActiveMu.Unlock()
+	if len(all) == 0 {
+		return
+	}
+	log.Printf("[TorBox] Removing %d item(s) of running tasks before the restart", len(all))
+	var wg sync.WaitGroup
+	for _, f := range all {
+		wg.Add(1)
+		go func(f func()) { defer wg.Done(); f() }(f)
+	}
+	wg.Wait()
 }
 
 func tbDelete(path string, body map[string]interface{}) {

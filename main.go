@@ -331,7 +331,9 @@ func main() {
 		}
 	}()
 
-	if err := app.Start(ctx); err != nil && err != context.Canceled {
+	err = app.Start(ctx)
+	ext.TorBoxCleanupAll() // a restart (SIGTERM): the running TorBox items leave the account
+	if err != nil && err != context.Canceled {
 		log.Fatalf("Fatal error running AZML-Go: %v", err)
 	}
 }

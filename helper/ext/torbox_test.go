@@ -171,3 +171,16 @@ func TestTorBoxWebFolder(t *testing.T) {
 		t.Fatalf("got %s %+v", name, files)
 	}
 }
+
+func TestTorBoxCleanupAll(t *testing.T) {
+	n := 0
+	a := tbTrack(func() { n++ })
+	tbTrack(func() { n++ })
+	a() // the task ended: removed once
+	TorBoxCleanupAll()
+	a()
+	TorBoxCleanupAll()
+	if n != 2 {
+		t.Fatalf("deleted %d times, want 2", n)
+	}
+}

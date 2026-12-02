@@ -314,6 +314,7 @@ func UpdateAndRestart(ctx context.Context, onStatus func(status string), recordR
 
 	time.Sleep(800 * time.Millisecond)
 
+	TorBoxCleanupAll() // the running TorBox torrents / downloads do not stay on the account
 	log.Printf("[Updater] Initiating process restart for %s...", exePath)
 	if rErr := RestartProcess(exePath, os.Args, deployEnviron); rErr != nil {
 		log.Printf("[Updater] RestartProcess error: %v, falling back to os.Exit(0)", rErr)

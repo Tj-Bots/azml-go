@@ -77,3 +77,35 @@ func TestTorBoxFlow(t *testing.T) {
 		t.Fatal("hosters")
 	}
 }
+
+func TestTorBoxDeadTorrent(t *testing.T) {
+	deleted := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/torrents/createtorrent":
+			fmt.Fprint(w, `{"success":true,"data":{"torrent_id":7}}`)
+		case "/torrents/mylist": // no seeds: stuck at 0
+			fmt.Fprint(w, `{"success":true,"data":{"id":7,"name":"Dead","size":0,"progress":0,"download_state":"stalled (no seeds)"}}`)
+		case "/torrents/controltorrent":
+			deleted = "yes"
+			fmt.Fprint(w, `{"success":true,"data":null}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	old := tbBase
+	tbBase = srv.URL
+	defer func() { tbBase = old }()
+	cfg := config.Get()
+	ok, ot := cfg.TorBoxAPI, cfg.TorrentTimeout
+	cfg.TorBoxAPI, cfg.TorrentTimeout = "KEY", 1
+	defer func() { cfg.TorBoxAPI, cfg.TorrentTimeout = ok, ot }()
+	_, _, _, err := TorBoxTorrent(context.Background(), "magnet:?xt=urn:btih:abc", nil)
+	if err == nil || !strings.Contains(err.Error(), "Dead Torrent") {
+		t.Fatalf("want Dead Torrent, got %v", err)
+	}
+	if deleted == "" {
+		t.Fatal("the dead torrent was not removed from TorBox")
+	}
+}

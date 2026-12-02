@@ -156,6 +156,8 @@ type TBProgress struct {
 // tbWait polls an item (torrents or webdl) every 5 seconds until it is on TorBox's servers.
 func tbWait(ctx context.Context, kind string, id int64, onProgress func(TBProgress)) (*tbItem, error) {
 	deadline := time.Now().Add(12 * time.Hour)
+	// TORRENT_TIMEOUT: a torrent that downloads nothing for that long (no seeds, no metadata) is dead
+	lastDone, lastMove := int64(-1), time.Now()
 	for {
 		data, err := tbCall(ctx, "GET", "/"+kind+"/mylist", url.Values{"id": {strconv.FormatInt(id, 10)}, "bypass_cache": {"true"}}, nil, "")
 		if err != nil {
@@ -185,6 +187,20 @@ func tbWait(ctx context.Context, kind string, id int64, onProgress func(TBProgre
 			}
 			onProgress(TBProgress{Done: int64(p * float64(it.Size)), Total: it.Size, Speed: it.DownloadSpeed, Name: it.Name,
 				Seeds: it.Seeds, Peers: it.Peers, ETA: it.ETA, State: it.DownloadState})
+		}
+		if kind == "torrents" {
+			p := it.Progress
+			if p > 1 {
+				p /= 100
+			}
+			done := int64(p * float64(it.Size))
+			waiting := strings.Contains(state, "queued") || strings.Contains(state, "paused") || strings.Contains(state, "checking")
+			if done != lastDone || waiting {
+				lastDone, lastMove = done, time.Now()
+			}
+			if limit := config.Get().TorrentTimeout; limit > 0 && time.Since(lastMove) > time.Duration(limit)*time.Second {
+				return nil, fmt.Errorf("Dead Torrent! Nothing downloaded for %s (TORRENT_TIMEOUT)", (time.Duration(limit) * time.Second).String())
+			}
 		}
 		if time.Now().After(deadline) {
 			return nil, fmt.Errorf("TorBox: not ready in time (%s)", it.DownloadState)

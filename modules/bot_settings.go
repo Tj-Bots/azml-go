@@ -166,7 +166,7 @@ var defaultVarValues = map[string]string{
 	"LEECH_FILENAME_PREFIX":        "",
 	"LEECH_FILENAME_SUFFIX":        "",
 	"LEECH_FILENAME_CAPTION":       "",
-	"TORRENT_TIMEOUT":              "0",
+	"TORRENT_TIMEOUT":              "600",
 	"BASE_URL":                     "",
 	"BOT_MAX_TASKS":                "15",
 	"QUEUE_ALL":                    "10",
@@ -410,7 +410,7 @@ func (m *BotSettingsModule) buildVarsMenu(page int) (string, *telegram.ButtonMak
 	var keys []string
 	for _, k := range configVarKeys {
 		// with DISABLE_TORRENTS the torrent vars are hidden
-		if config.Get().DisableTorrents && (k == "TORRENT_TIMEOUT" || (k == "TORRENT_LIMIT" && strings.TrimSpace(config.Get().TorBoxAPI) == "")) { // with TorBox the torrents (and their limit) are back
+		if config.Get().DisableTorrents && (k == "TORRENT_TIMEOUT" || k == "TORRENT_LIMIT") && strings.TrimSpace(config.Get().TorBoxAPI) == "" { // with TorBox the torrents (their limit and timeout) are back
 			continue
 		}
 		keys = append(keys, k)

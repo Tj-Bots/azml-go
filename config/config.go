@@ -251,7 +251,7 @@ func buildConfig() Config {
 		RealDebridAPI:             getEnv("REAL_DEBRID_API", ""),
 		DebridLinkAPI:             getEnv("DEBRID_LINK_API", ""),
 		TorBoxAPI:                 getEnv("TORBOX_API", ""),
-		TorBoxMode:                getEnv("TORBOX_MODE", "all"),
+		TorBoxMode:                getEnv("TORBOX_MODE", "torrents mega"),
 		TorBoxAccess:              getEnv("TORBOX_ACCESS", "sudo"),
 		TorBoxUserTasks:           getEnvInt("TORBOX_USER_TASKS", 1),
 		SafeMode:                  getEnvBool("SAFE_MODE", false),

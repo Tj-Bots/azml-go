@@ -30,21 +30,31 @@ var tbHTTP = &http.Client{Timeout: 90 * time.Second}
 
 func tbKey() string { return strings.TrimSpace(config.Get().TorBoxAPI) }
 
-// TorBoxFor: TorBox is set, used for "links" or "torrents", and this user may use it.
+// TorBoxModeHas: TORBOX_MODE covers kind ("torrents", "mega" or "links" = the other hosters).
+// TORBOX_MODE is a list ("torrents mega", "torrents,links" ...); "all" = everything, and
+// "links" covers Mega too.
+func TorBoxModeHas(kind string) bool {
+	mode := strings.ToLower(strings.TrimSpace(config.Get().TorBoxMode))
+	if mode == "" {
+		mode = "torrents mega"
+	}
+	for _, f := range strings.FieldsFunc(mode, func(r rune) bool { return r == ' ' || r == ',' || r == '+' || r == '|' }) {
+		f = strings.TrimSuffix(f, "s") // torrent / link
+		switch {
+		case f == "all", f+"s" == kind, f == kind:
+			return true
+		case f == "link" && kind == "mega":
+			return true
+		}
+	}
+	return false
+}
+
+// TorBoxFor: TorBox is set, used for kind ("torrents", "mega", "links"), and this user may use it.
 func TorBoxFor(kind string, userID int64, isSudo, isPremium bool) bool {
 	cfg := config.Get()
-	if tbKey() == "" {
+	if tbKey() == "" || !TorBoxModeHas(kind) {
 		return false
-	}
-	switch strings.ToLower(strings.TrimSpace(cfg.TorBoxMode)) {
-	case "torrents", "torrent":
-		if kind != "torrents" {
-			return false
-		}
-	case "links", "link":
-		if kind != "links" {
-			return false
-		}
 	}
 	switch strings.ToLower(strings.TrimSpace(cfg.TorBoxAccess)) {
 	case "all":

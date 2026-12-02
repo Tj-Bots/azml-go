@@ -451,9 +451,13 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 
 	// TorBox (TORBOX_API, web downloads): a hoster link becomes a direct link from TorBox; it leaves
 	// the TorBox account when the task ends
+	// Mega (TORBOX_MODE mega): a file link goes through TorBox, no Mega quota; a folder stays with
+	// the Mega downloader (TorBox gives one file). If TorBox fails, Mega downloads it as before.
+	isMega := ext.IsMegaLink(link)
+	megaFile := isMega && !strings.Contains(link, "/folder/") && !strings.Contains(link, "#F!")
 	if ext.IsURL(link) && !opt.Ytdl && !ext.IsMagnet(link) && !strings.HasSuffix(strings.ToLower(strings.Split(link, "?")[0]), ".torrent") &&
-		m.torboxFor("links", msg.UserID) && !downloader.IsGofileLink(link) &&
-		(!ext.IsMegaLink(link) || (cfg.MegaEmail == "" && (user == nil || user.MegaEmail == ""))) && ext.IsDebridHost(link) {
+		!downloader.IsGofileLink(link) &&
+		((megaFile && m.torboxFor("mega", msg.UserID)) || (!isMega && m.torboxFor("links", msg.UserID) && ext.IsDebridHost(link))) {
 		if d, cleanup, err := ext.TorBoxLink(ctx, link); err == nil && d != "" {
 			log.Printf("[LEECH] TorBox link for %s", link)
 			link = d

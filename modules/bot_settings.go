@@ -174,7 +174,7 @@ var defaultVarValues = map[string]string{
 	"QUEUE_UPLOAD":                 "5",
 	"USER_MAX_TASKS":               "3",
 	"PREMIUM_MAX_TASKS":            "6",
-	"TORBOX_MODE":                  "all",
+	"TORBOX_MODE":                  "torrents mega",
 	"TORBOX_ACCESS":                "sudo",
 	"TORBOX_USER_TASKS":            "1",
 	"LEECH_LIMIT":                  "0",

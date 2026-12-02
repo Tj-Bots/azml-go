@@ -20,7 +20,7 @@ var varDescriptions = map[string]string{
 	"DISABLE_FF_MODE":              "Disable FFmpeg Cmds (-ff) for all users. When True the option is hidden from User Settings. Default is False. Bool",
 	"REAL_DEBRID_API":              "real-debrid.com API token: the same for the hosters Real-Debrid supports (used when DEBRID_LINK_API is not set or fails). Str",
 	"TORBOX_API":                   "torbox.app API key: magnets / .torrent files (and hoster links on paid plans) are downloaded by TorBox, the bot takes the files over HTTPS (the server does not join the torrent, also with DISABLE_TORRENTS). Str",
-	"TORBOX_MODE":                  "What TorBox is used for: all, torrents (only magnets / .torrent) or links (only hoster links). Default is all. Str",
+	"TORBOX_MODE":                  "What TorBox is used for, one or more of: torrents (magnets / .torrent), mega (Mega file links), links (all hoster links, Mega too) or all. E.g. torrents mega. Default is torrents mega. Str",
 	"TORBOX_ACCESS":                "Who may use TorBox: sudo (the owner and sudo users, default: TorBox forbids sharing an account), premium (also /addpremium users) or all. Str",
 	"TORBOX_USER_TASKS":            "TorBox torrents one user may run at once (owner and sudo: no limit). 0 = no limit. Default is 1. Int",
 	"DEBRID_LINK_API":              "debrid-link.com API key: links of 360+ hosters (Mega, 1fichier, Rapidgator, Uptobox ...) are downloaded through debrid-link, fast and without the host's limits. Str",

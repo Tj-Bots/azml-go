@@ -109,3 +109,26 @@ func TestTorBoxDeadTorrent(t *testing.T) {
 		t.Fatal("the dead torrent was not removed from TorBox")
 	}
 }
+
+func TestTorBoxModes(t *testing.T) {
+	cfg := config.Get()
+	om := cfg.TorBoxMode
+	defer func() { cfg.TorBoxMode = om }()
+	cases := map[string][3]bool{ // torrents, mega, links
+		"":              {true, true, false},
+		"torrents mega": {true, true, false},
+		"torrents,mega": {true, true, false},
+		"all":           {true, true, true},
+		"torrents":      {true, false, false},
+		"links":         {false, true, true},
+		"mega":          {false, true, false},
+		"torrent+link":  {true, true, true},
+	}
+	for mode, want := range cases {
+		cfg.TorBoxMode = mode
+		got := [3]bool{TorBoxModeHas("torrents"), TorBoxModeHas("mega"), TorBoxModeHas("links")}
+		if got != want {
+			t.Errorf("%q: got %v want %v", mode, got, want)
+		}
+	}
+}

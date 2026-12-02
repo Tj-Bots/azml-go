@@ -132,3 +132,42 @@ func TestTorBoxModes(t *testing.T) {
 		}
 	}
 }
+
+func TestTorBoxWebFolder(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/webdl/createwebdownload":
+			_ = r.ParseMultipartForm(1 << 20)
+			if !strings.Contains(r.FormValue("link"), "mega.nz/folder/") {
+				fmt.Fprint(w, `{"success":false,"detail":"bad form"}`)
+				return
+			}
+			fmt.Fprint(w, `{"success":true,"data":{"webdownload_id":9}}`)
+		case "/webdl/mylist":
+			fmt.Fprint(w, `{"success":true,"data":{"id":9,"name":"My Folder","size":300,"progress":1,"download_state":"completed","download_finished":true,"download_present":true,
+				"files":[{"id":0,"name":"My Folder/a.mkv","short_name":"a.mkv","size":100},{"id":1,"name":"My Folder/Sub/b.mkv","short_name":"b.mkv","size":200}]}}`)
+		case "/webdl/requestdl":
+			fmt.Fprintf(w, `{"success":true,"data":"https://cdn.example/%s"}`, r.URL.Query().Get("file_id"))
+		case "/webdl/controlwebdownload":
+			fmt.Fprint(w, `{"success":true,"data":null}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	old := tbBase
+	tbBase = srv.URL
+	defer func() { tbBase = old }()
+	cfg := config.Get()
+	ok := cfg.TorBoxAPI
+	cfg.TorBoxAPI = "KEY"
+	defer func() { cfg.TorBoxAPI = ok }()
+	files, cleanup, name, err := TorBoxWeb(context.Background(), "https://mega.nz/folder/AbC#Key", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	if name != "My Folder" || len(files) != 2 || files[1].Path != "Sub" || files[1].Link != "https://cdn.example/1" {
+		t.Fatalf("got %s %+v", name, files)
+	}
+}

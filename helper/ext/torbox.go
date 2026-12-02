@@ -309,13 +309,27 @@ func TorBoxTorrent(ctx context.Context, magnetOrFile string, onProgress func(TBP
 // TorBoxLink: a hoster link downloaded by TorBox (web downloads, paid plans); its direct link
 // and a cleanup to call after the bot has the file. "" when TorBox can't take it.
 func TorBoxLink(ctx context.Context, link string) (string, func(), error) {
-	body, ct, err := tbForm(map[string]string{"link": link}, "", "")
+	files, cleanup, _, err := TorBoxWeb(ctx, link, nil)
 	if err != nil {
 		return "", nil, err
 	}
+	if len(files) == 0 {
+		cleanup()
+		return "", nil, fmt.Errorf("TorBox: no files")
+	}
+	return files[0].Link, cleanup, nil
+}
+
+// TorBoxWeb: a hoster link (a Mega file or a whole Mega folder ...) downloaded by TorBox; every
+// file with a direct link, a cleanup (removes it from the account) and its name.
+func TorBoxWeb(ctx context.Context, link string, onProgress func(TBProgress)) ([]ADFile, func(), string, error) {
+	body, ct, err := tbForm(map[string]string{"link": link}, "", "")
+	if err != nil {
+		return nil, nil, "", err
+	}
 	data, err := tbCall(ctx, "POST", "/webdl/createwebdownload", nil, body, ct)
 	if err != nil {
-		return "", nil, err
+		return nil, nil, "", err
 	}
 	var cr struct {
 		ID json.Number `json:"webdownload_id"`
@@ -323,22 +337,22 @@ func TorBoxLink(ctx context.Context, link string) (string, func(), error) {
 	_ = json.Unmarshal(data, &cr)
 	id, _ := cr.ID.Int64()
 	if id == 0 {
-		return "", nil, fmt.Errorf("TorBox: the link was not added")
+		return nil, nil, "", fmt.Errorf("TorBox: the link was not added")
 	}
 	cleanup := func() {
 		tbDelete("/webdl/controlwebdownload", map[string]interface{}{"webdl_id": id, "operation": "delete"})
 	}
-	it, err := tbWait(ctx, "webdl", id, nil)
+	it, err := tbWait(ctx, "webdl", id, onProgress)
 	if err != nil {
 		cleanup()
-		return "", nil, err
+		return nil, nil, "", err
 	}
 	files, err := tbFiles(ctx, "webdl", it)
-	if err != nil || len(files) == 0 {
+	if err != nil {
 		cleanup()
-		return "", nil, err
+		return nil, nil, it.Name, err
 	}
-	return files[0].Link, cleanup, nil
+	return files, cleanup, it.Name, nil
 }
 
 func tbDelete(path string, body map[string]interface{}) {

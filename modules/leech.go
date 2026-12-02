@@ -451,13 +451,9 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 
 	// TorBox (TORBOX_API, web downloads): a hoster link becomes a direct link from TorBox; it leaves
 	// the TorBox account when the task ends
-	// Mega (TORBOX_MODE mega): a file link goes through TorBox, no Mega quota; a folder stays with
-	// the Mega downloader (TorBox gives one file). If TorBox fails, Mega downloads it as before.
-	isMega := ext.IsMegaLink(link)
-	megaFile := isMega && !strings.Contains(link, "/folder/") && !strings.Contains(link, "#F!")
+	// (Mega with TORBOX_MODE mega: below, a file or a whole folder through TorBox)
 	if ext.IsURL(link) && !opt.Ytdl && !ext.IsMagnet(link) && !strings.HasSuffix(strings.ToLower(strings.Split(link, "?")[0]), ".torrent") &&
-		!downloader.IsGofileLink(link) &&
-		((megaFile && m.torboxFor("mega", msg.UserID)) || (!isMega && m.torboxFor("links", msg.UserID) && ext.IsDebridHost(link))) {
+		!downloader.IsGofileLink(link) && !ext.IsMegaLink(link) && m.torboxFor("links", msg.UserID) && ext.IsDebridHost(link) {
 		if d, cleanup, err := ext.TorBoxLink(ctx, link); err == nil && d != "" {
 			log.Printf("[LEECH] TorBox link for %s", link)
 			link = d
@@ -1080,6 +1076,32 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		if dlErr == errSelectionCancelled {
 			m.sendDownloadError(ctx, peer, msg, notifyID, "File selection cancelled by user", modeStr, taskStartTime)
 			return
+		}
+	} else if ext.IsMegaLink(link) && m.torboxFor("mega", msg.UserID) {
+		// TORBOX_MODE mega: TorBox takes the file / folder (no Mega quota), -s picks from its files;
+		// if TorBox fails, the Mega downloader takes it as before
+		modeStr = "#Leech | #" + m.debridName(msg.UserID)
+		uTask.SetInputMode(pythonMode(modeStr, opt))
+		downloadedPath, dlErr = m.downloadDebrid(ctx, peer, msg, opt.Select, link, taskDir, uTask, true)
+		if dlErr == errSelectionCancelled {
+			m.sendDownloadError(ctx, peer, msg, notifyID, "File selection cancelled by user", modeStr, taskStartTime)
+			return
+		}
+		if dlErr != nil && ctx.Err() == nil {
+			log.Printf("[LEECH] TorBox Mega: %v, the Mega downloader takes it", dlErr)
+			_ = os.RemoveAll(taskDir)
+			_ = os.MkdirAll(taskDir, 0o755)
+			uTask.SetStatus(types.StatusDownloading, ext.EngineName("mega"))
+			megaCtx := ctx
+			if user != nil {
+				megaCtx = downloader.WithMegaLogin(ctx, user.MegaEmail, user.MegaPass)
+			}
+			downloadedPath, dlErr = downloader.MegaDownloadLink(megaCtx, link, taskDir, nil, func(cur, total int64, speed float64, eta string) {
+				if speed > maxDLSpeed {
+					maxDLSpeed = speed
+				}
+				uTask.SetProgress(cur, total, speed, eta)
+			})
 		}
 	} else if ext.IsMegaLink(link) {
 		uTask.SetStatus(types.StatusDownloading, ext.EngineName("mega"))
@@ -3270,10 +3292,16 @@ func (m *LeechModule) debridTorrents(uid int64) bool {
 func (m *LeechModule) debridName(uid int64) string { return "TorBox" }
 
 func (m *LeechModule) downloadDebridTorrent(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext, sel bool, link, taskDir string, uTask *ext.UnifiedTask) (string, error) {
+	return m.downloadDebrid(ctx, peer, msg, sel, link, taskDir, uTask, false)
+}
+
+// downloadDebrid: a torrent, or (web) a hoster link like a Mega folder, through TorBox, then its
+// files from TorBox's servers; -s picks which of them.
+func (m *LeechModule) downloadDebrid(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext, sel bool, link, taskDir string, uTask *ext.UnifiedTask, web bool) (string, error) {
 	uid := msg.UserID
 	src := link
 	low := strings.ToLower(strings.Split(link, "?")[0])
-	if ext.IsURL(link) && strings.HasSuffix(low, ".torrent") { // a .torrent link: the file is sent to TorBox
+	if !web && ext.IsURL(link) && strings.HasSuffix(low, ".torrent") { // a .torrent link: the file is sent to TorBox
 		req, err := http.NewRequestWithContext(ctx, "GET", link, nil)
 		if err != nil {
 			return "", err
@@ -3294,7 +3322,7 @@ func (m *LeechModule) downloadDebridTorrent(ctx context.Context, peer tg.InputPe
 		defer os.Remove(src)
 	}
 	// TORBOX_USER_TASKS: TorBox torrents one user may run at once (owner and sudo: no limit)
-	if lim := config.Get().TorBoxUserTasks; lim > 0 && !telegram.IsOwner(uid) && !telegram.IsSudo(uid, m.userMap) {
+	if lim := config.Get().TorBoxUserTasks; !web && lim > 0 && !telegram.IsOwner(uid) && !telegram.IsSudo(uid, m.userMap) {
 		torboxMu.Lock()
 		if torboxRunning[uid] >= lim {
 			torboxMu.Unlock()
@@ -3322,9 +3350,19 @@ func (m *LeechModule) downloadDebridTorrent(ctx context.Context, peer tg.InputPe
 			eta = ext.GetReadableTime(int64(float64(p.Total-p.Done) / p.Speed))
 		}
 		uTask.SetProgress(p.Done, p.Total, p.Speed, eta)
-		uTask.SetPeers(p.Seeds, p.Peers)
+		if !web {
+			uTask.SetPeers(p.Seeds, p.Peers)
+		}
 	}
-	files, cleanup, name, err := ext.TorBoxTorrent(ctx, src, progress)
+	var files []ext.ADFile
+	var cleanup func()
+	var name string
+	var err error
+	if web {
+		files, cleanup, name, err = ext.TorBoxWeb(ctx, src, progress)
+	} else {
+		files, cleanup, name, err = ext.TorBoxTorrent(ctx, src, progress)
+	}
 	uTask.ClearPeers() // the files now come from TorBox's servers, not from a torrent
 	if err == nil {
 		defer cleanup() // it leaves the TorBox account when the files are here
@@ -3340,7 +3378,7 @@ func (m *LeechModule) downloadDebridTorrent(ctx context.Context, peer tg.InputPe
 			infos = append(infos, downloader.MegaFileInfo{ID: strconv.Itoa(i), Name: f.Name, Size: f.Size, Path: f.Path})
 		}
 		done := RegisterMegaSelectCache(selID, infos, uid)
-		selMsg, _ := m.sender.SendMessage(ctx, peer, fmt.Sprintf("㊂ <b><u>Select Files :</u></b>\n\n<blockquote>The torrent is ready: %d files. Choose them on the web page, then press <b>Done Selecting</b>.</blockquote>", len(files)), msg.MessageID, BuildMegaSelectionButtons(selID))
+		selMsg, _ := m.sender.SendMessage(ctx, peer, fmt.Sprintf("㊂ <b><u>Select Files :</u></b>\n\n<blockquote>"+map[bool]string{false: "The torrent", true: "The folder"}[web]+" is ready: %d files. Choose them on the web page, then press <b>Done Selecting</b>.</blockquote>", len(files)), msg.MessageID, BuildMegaSelectionButtons(selID))
 		cleanSel := func() {
 			if selMsg > 0 {
 				_ = m.sender.DeleteMessage(context.Background(), peer, []int{selMsg})

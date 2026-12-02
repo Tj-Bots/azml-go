@@ -49,7 +49,7 @@ func (s *dbSession) StoreSession(ctx context.Context, data []byte) error {
 }
 
 // private files kept in the database: a dyno restart starts with an empty disk
-var privateFiles = []string{"token.pickle", "rclone.conf"}
+var privateFiles = []string{"token.pickle", "rclone.conf", "cookies.txt"}
 
 // savePrivateFile: after token.pickle / rclone.conf is sent to the bot.
 func savePrivateFile(name string) {

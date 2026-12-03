@@ -279,7 +279,7 @@ func buildConfig() Config {
 		ExcepChats:                getEnv("EXCEP_CHATS", ""),
 		DeleteLinks:               getEnvBool("DELETE_LINKS", false),
 		RichMessages:              getEnvBool("RICH_MESSAGES", false),
-		StatusQuote:               getEnvBool("STATUS_QUOTE", true),
+		StatusQuote:               getEnvBool("STATUS_QUOTE", false),
 		CleanLogMsg:               getEnvBool("CLEAN_LOG_MSG", false),
 		UserTimeInterval:          getEnvInt("USER_TIME_INTERVAL", 0),
 		DisableTorrents:           getEnvBool("DISABLE_TORRENTS", true),

@@ -214,7 +214,9 @@ func downloadReleaseBinary(ctx context.Context, owner, name, branch, commit, dst
 	deadline := time.Now().Add(wait)
 	waited := false
 	for {
-		got, err := httpGetSmall(ctx, c, base+"commit.txt")
+		// a new URL every time: a cached commit.txt of the build before made /restart wait
+		// after the build had already finished
+		got, err := httpGetSmall(ctx, c, fmt.Sprintf("%scommit.txt?t=%d", base, time.Now().UnixNano()))
 		if err == nil && strings.TrimSpace(got) == commit {
 			break
 		}
@@ -231,7 +233,7 @@ func downloadReleaseBinary(ctx context.Context, owner, name, branch, commit, dst
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(20 * time.Second):
+		case <-time.After(10 * time.Second):
 		}
 	}
 
@@ -280,6 +282,7 @@ func httpGetSmall(ctx context.Context, c *http.Client, url string) (string, erro
 	if err != nil {
 		return "", err
 	}
+	req.Header.Set("Cache-Control", "no-cache")
 	resp, err := c.Do(req)
 	if err != nil {
 		return "", err

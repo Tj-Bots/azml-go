@@ -95,6 +95,7 @@ type Config struct {
 	ExcepChats                string
 	DeleteLinks               bool
 	RichMessages              bool
+	StatusQuote               bool // every task of the status in a quote
 	CleanLogMsg               bool
 	UserTimeInterval          int
 	DisableTorrents           bool
@@ -278,6 +279,7 @@ func buildConfig() Config {
 		ExcepChats:                getEnv("EXCEP_CHATS", ""),
 		DeleteLinks:               getEnvBool("DELETE_LINKS", false),
 		RichMessages:              getEnvBool("RICH_MESSAGES", false),
+		StatusQuote:               getEnvBool("STATUS_QUOTE", true),
 		CleanLogMsg:               getEnvBool("CLEAN_LOG_MSG", false),
 		UserTimeInterval:          getEnvInt("USER_TIME_INTERVAL", 0),
 		DisableTorrents:           getEnvBool("DISABLE_TORRENTS", true),
@@ -539,6 +541,8 @@ func UpdateConfigVar(key, val string) error {
 		GlobalConfig.UserTimeInterval, _ = strconv.Atoi(val)
 	case "CLEAN_LOG_MSG":
 		GlobalConfig.CleanLogMsg = val == "true" || val == "1"
+	case "STATUS_QUOTE":
+		GlobalConfig.StatusQuote = val == "true" || val == "1"
 	case "RICH_MESSAGES":
 		GlobalConfig.RichMessages = val == "true" || val == "1"
 	case "DELETE_LINKS":
@@ -819,6 +823,7 @@ func configMapLocked() map[string]string {
 		"EXCEP_CHATS":                  GlobalConfig.ExcepChats,
 		"DELETE_LINKS":                 strconv.FormatBool(GlobalConfig.DeleteLinks),
 		"RICH_MESSAGES":                strconv.FormatBool(GlobalConfig.RichMessages),
+		"STATUS_QUOTE":                 strconv.FormatBool(GlobalConfig.StatusQuote),
 		"CLEAN_LOG_MSG":                strconv.FormatBool(GlobalConfig.CleanLogMsg),
 		"USER_TIME_INTERVAL":           strconv.Itoa(GlobalConfig.UserTimeInterval),
 		"SAVE_MSG":                     strconv.FormatBool(GlobalConfig.SaveMsg),

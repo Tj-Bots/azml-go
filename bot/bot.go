@@ -1885,7 +1885,7 @@ func (b *BotApp) handleIncomingMedia(ctx context.Context, peer tg.InputPeerClass
 					_, _ = b.sender.SendMessage(ctx, peer, fmt.Sprintf("× Error downloading <b>cookies.txt</b>: %v", err), m.ID, nil)
 					return true
 				}
-				savePrivateFile("cookies.txt") // a new dyno starts with an empty disk: from the database
+				savePrivateFile("cookies.txt")                     // a new dyno starts with an empty disk: from the database
 				_ = b.sender.DeleteMessage(ctx, peer, []int{m.ID}) // the file has a login: not left in the chat
 				_, _ = b.sender.SendMessage(ctx, peer, "✓ <b>cookies.txt</b> received and saved for yt-dlp & aria2c!", 0, nil)
 				return true

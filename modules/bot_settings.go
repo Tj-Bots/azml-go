@@ -82,6 +82,7 @@ var configVarKeys = []string{
 	"EXCEP_CHATS",
 	"DELETE_LINKS",
 	"RICH_MESSAGES",
+	"STATUS_QUOTE",
 	"CLEAN_LOG_MSG",
 	"USER_TIME_INTERVAL",
 	"SAVE_MSG",

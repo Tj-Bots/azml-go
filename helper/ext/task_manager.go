@@ -252,7 +252,11 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		}
 		engine := strings.SplitN(t.Engine(), " [", 2)[0]
 
-		sb.WriteString(fmt.Sprintf("<blockquote><b>╭</b> <b>Name:</b> <code>%s</code>\n", telegram.EscapeHTML(SanitizeFilename(t.Name()))))
+		qOpen, qClose := "<blockquote>", "</blockquote>" // STATUS_QUOTE: the task in a quote
+		if !config.Get().StatusQuote {
+			qOpen, qClose = "", ""
+		}
+		sb.WriteString(fmt.Sprintf("%s<b>╭</b> <b>Name:</b> <code>%s</code>\n", qOpen, telegram.EscapeHTML(SanitizeFilename(t.Name()))))
 		sb.WriteString(fmt.Sprintf("┠ [%s] <i>%.1f%%</i>\n", bar, pct))
 		statusText := string(t.Status())
 		if t.Status() == types.StatusProcessing {
@@ -270,7 +274,7 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		sb.WriteString(fmt.Sprintf("┠ <b>Engine:</b> %s\n", telegram.EscapeHTML(engine)))
 		sb.WriteString(fmt.Sprintf("┠ <b>Mode:</b> %s\n", telegram.EscapeHTML(inMode))) // like the Python bot: #Leech | #Aria2
 		sb.WriteString(fmt.Sprintf("┠ <b>User:</b> <code>%s</code>\n", telegram.EscapeHTML(user)))
-		sb.WriteString(fmt.Sprintf("<b>╰</b> /cancel%s_%s</blockquote>\n\n", telegram.EscapeHTML(telegram.Suffix()), telegram.EscapeHTML(t.GID())))
+		sb.WriteString(fmt.Sprintf("<b>╰</b> /cancel%s_%s%s\n\n", telegram.EscapeHTML(telegram.Suffix()), telegram.EscapeHTML(t.GID()), qClose))
 	}
 
 	mem := GetMemoryStats()

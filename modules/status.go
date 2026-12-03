@@ -719,10 +719,14 @@ var cancelLineRe = regexp.MustCompile(`<b>╰</b> /cancel[^_\s]*_([^\s<]+)(</blo
 func richStatus(text string) string {
 	text = cancelLineRe.ReplaceAllStringFunc(text, func(line string) string {
 		sm := cancelLineRe.FindStringSubmatch(line)
+		if sm[2] == "" { // STATUS_QUOTE off: an empty line and a line after every task
+			return "<b>╰</b> " + telegram.RichButton("Cancel Task", "status cancel "+sm[1], "danger") + "\n<hr/>\n"
+		}
 		return "<b>╰</b> " + telegram.RichButton("Cancel Task", "status cancel "+sm[1], "danger") + sm[2] + "<hr/>\n"
 	})
-	// a line only between tasks: none after the last one (above Bot Stats)
-	if i := strings.LastIndex(text, "<hr/>"); i >= 0 {
+	// in quotes: a line only between tasks, none after the last one (above Bot Stats);
+	// without quotes the last one stays, it parts the tasks from Bot Stats
+	if i := strings.LastIndex(text, "<hr/>"); i >= 0 && config.Get().StatusQuote {
 		text = text[:i] + text[i+len("<hr/>"):]
 	}
 	return telegram.ToRichHTML(text)

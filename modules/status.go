@@ -726,10 +726,14 @@ func richStatus(text string) string {
 		quoted = true
 		return "<b>╰</b> " + telegram.RichButton("Cancel Task", "status cancel "+sm[1], "danger") + sm[2] + "<hr/>\n"
 	})
-	// in quotes: a line only between tasks, none after the last one (above Bot Stats);
-	// without quotes the last one stays, it parts the tasks from Bot Stats
-	if i := strings.LastIndex(text, "<hr/>"); i >= 0 && quoted {
-		text = text[:i] + text[i+len("<hr/>"):]
+	// a line only between tasks, none after the last one (above Bot Stats); without quotes
+	// two empty lines part the last task from Bot Stats instead
+	if i := strings.LastIndex(text, "<hr/>"); i >= 0 {
+		if quoted {
+			text = text[:i] + text[i+len("<hr/>"):]
+		} else {
+			text = text[:i] + "\n" + text[i+len("<hr/>"):]
+		}
 	}
 	return telegram.ToRichHTML(text)
 }

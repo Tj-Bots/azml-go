@@ -3,6 +3,8 @@ package ext
 import (
 	"bytes"
 	"context"
+	"encoding/base32"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -12,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -270,6 +273,10 @@ func TorBoxTorrent(ctx context.Context, magnetOrFile string, onProgress func(TBP
 	} else {
 		fields["magnet"] = magnetOrFile
 	}
+	// already on TorBox (cached): ready at once, the status says so
+	if file == "" && onProgress != nil && TorBoxCached(ctx, magnetOrFile) {
+		onProgress(TBProgress{State: "cached"})
+	}
 	body, ct, err := tbForm(fields, "file", file)
 	if err != nil {
 		return nil, nil, "", err
@@ -354,6 +361,46 @@ func TorBoxWeb(ctx context.Context, link string, onProgress func(TBProgress)) ([
 		return nil, nil, it.Name, err
 	}
 	return files, cleanup, it.Name, nil
+}
+
+var btihRe = regexp.MustCompile(`(?i)xt=urn:btih:([a-z0-9]+)`)
+
+// MagnetHash: the info hash of a magnet in hex (a base32 one is converted); "" when none.
+func MagnetHash(magnet string) string {
+	m := btihRe.FindStringSubmatch(magnet)
+	if m == nil {
+		return ""
+	}
+	h := m[1]
+	switch len(h) {
+	case 40:
+		return strings.ToLower(h)
+	case 32:
+		if b, err := base32.StdEncoding.DecodeString(strings.ToUpper(h)); err == nil {
+			return hex.EncodeToString(b)
+		}
+	}
+	return ""
+}
+
+// TorBoxCached: the torrent of a magnet is already on TorBox's servers (instant).
+func TorBoxCached(ctx context.Context, magnet string) bool {
+	h := MagnetHash(magnet)
+	if h == "" {
+		return false
+	}
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	data, err := tbCall(cctx, "GET", "/torrents/checkcached", url.Values{"hash": {h}, "format": {"list"}}, nil, "")
+	if err != nil {
+		return false
+	}
+	var list []json.RawMessage
+	if json.Unmarshal(data, &list) == nil {
+		return len(list) > 0
+	}
+	var obj map[string]json.RawMessage
+	return json.Unmarshal(data, &obj) == nil && len(obj) > 0
 }
 
 // The items of the running tasks on TorBox: a cancel or the end of a task removes its item; a

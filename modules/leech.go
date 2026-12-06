@@ -3342,6 +3342,10 @@ func (m *LeechModule) downloadDebrid(ctx context.Context, peer tg.InputPeerClass
 	uTask.SetStatus(types.StatusDownloading, provider)
 	// while TorBox downloads: its progress, speed, ETA, seeders and peers, like a torrent here
 	progress := func(p ext.TBProgress) {
+		if p.State == "cached" { // already on TorBox: no waiting for seeders
+			uTask.SetStatus(types.StatusDownloading, provider+" ⚡ Cached")
+			return
+		}
 		if p.Name != "" {
 			uTask.SetName(p.Name)
 		}

@@ -184,3 +184,34 @@ func TestTorBoxCleanupAll(t *testing.T) {
 		t.Fatalf("deleted %d times, want 2", n)
 	}
 }
+
+func TestMagnetHashAndCached(t *testing.T) {
+	hexH := "c12fe1c06bba254a9dc9f519b335aa7c1367a88a"
+	if MagnetHash("magnet:?xt=urn:btih:"+strings.ToUpper(hexH)+"&dn=x") != hexH {
+		t.Fatal("hex")
+	}
+	if MagnetHash("magnet:?xt=urn:btih:YEX6DQDLXISUVHOJ6UM3GNNKPQJWPKEK") != hexH {
+		t.Fatal("base32")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/torrents/checkcached" && r.URL.Query().Get("hash") == hexH {
+			fmt.Fprint(w, `{"success":true,"data":[{"name":"x","size":1,"hash":"`+hexH+`"}]}`)
+			return
+		}
+		fmt.Fprint(w, `{"success":true,"data":[]}`)
+	}))
+	defer srv.Close()
+	old := tbBase
+	tbBase = srv.URL
+	defer func() { tbBase = old }()
+	cfg := config.Get()
+	ok := cfg.TorBoxAPI
+	cfg.TorBoxAPI = "KEY"
+	defer func() { cfg.TorBoxAPI = ok }()
+	if !TorBoxCached(context.Background(), "magnet:?xt=urn:btih:"+hexH) {
+		t.Fatal("cached")
+	}
+	if TorBoxCached(context.Background(), "magnet:?xt=urn:btih:"+strings.Repeat("0", 40)) {
+		t.Fatal("not cached")
+	}
+}

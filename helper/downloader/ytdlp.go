@@ -113,7 +113,7 @@ func (y *YtDlpDownloader) Download(ctx context.Context, link, outDir, customForm
 			sizeVal, _ := strconv.ParseFloat(m[2], 64)
 			unit := m[3]
 			speedVal, _ := strconv.ParseFloat(m[4], 64)
-			eta := m[6]
+			eta := ytETA(m[6]) // "94:04" → "1h 34m 4s", like every other ETA of the bot
 
 			totalBytes := parseBytes(sizeVal, unit)
 			curBytes := int64((pct / 100.0) * float64(totalBytes))
@@ -338,4 +338,21 @@ func YtQuality(choice string) (format string, extra []string) {
 		return fmt.Sprintf("bv*[height<=%s]+ba/b[height<=%s]/b", h, h), nil
 	}
 	return choice, nil // a raw yt-dlp format given by the user
+}
+
+// ytETA: yt-dlp's ETA (MM:SS or HH:MM:SS) in the bot's form; "-" when unknown.
+func ytETA(s string) string {
+	parts := strings.Split(strings.TrimSpace(s), ":")
+	var sec int64
+	for _, p := range parts {
+		n, err := strconv.ParseInt(p, 10, 64)
+		if err != nil {
+			return "-"
+		}
+		sec = sec*60 + n
+	}
+	if sec <= 0 {
+		return "-"
+	}
+	return ext.GetReadableTime(sec)
 }

@@ -31,8 +31,9 @@ func GetReadableFileSize(sizeInBytes int64) string {
 	if sizeInBytes < unit {
 		return fmt.Sprintf("%d B", sizeInBytes)
 	}
+	// from 1000 of a unit the next one (0.99 GB, not 1012.48 MB: never 4 digits)
 	div, exp := int64(unit), 0
-	for n := sizeInBytes / unit; n >= unit; n /= unit {
+	for n := sizeInBytes / unit; n >= 1000 && exp < 4; n /= unit {
 		div *= unit
 		exp++
 	}

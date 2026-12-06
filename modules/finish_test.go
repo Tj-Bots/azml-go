@@ -48,7 +48,7 @@ func TestStoreLink(t *testing.T) {
 		t.Fatalf("channel link %d %d", c2, m2)
 	}
 	out := finishFileList(withStoreLinks([]string{"a.mkv"}, []string{"https://t.me/c/2472959232/345"}), []string{"https://t.me/c/2472959232/345"})
-	if !strings.Contains(out, ">Store</a>") || strings.Contains(out, "\x00") {
+	if !strings.Contains(out, ">Store Link</a>") || !strings.HasPrefix(strings.TrimPrefix(out, "<blockquote expandable>"), "\u200e1. ") || strings.Contains(out, "\x00") {
 		t.Fatalf("%s", out)
 	}
 }

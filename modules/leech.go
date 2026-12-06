@@ -2953,7 +2953,7 @@ func finishFileList(names, links []string) string {
 	for idx, name := range names {
 		store := ""
 		if n, sl, ok := strings.Cut(name, "\x00"); ok { // Media Store link
-			name, store = n, fmt.Sprintf(" | <a href=\"%s\">Store</a>", sl)
+			name, store = n, fmt.Sprintf(" | <a href=\"%s\">Store Link</a>", sl)
 		}
 		if r := []rune(name); len(r) > 120 {
 			name = string(r[:117]) + "..."
@@ -2963,10 +2963,12 @@ func finishFileList(names, links []string) string {
 			sb.WriteString(fmt.Sprintf("<i>...and %d more file(s)</i>\n", len(names)-idx))
 			break
 		}
+		// \u200e (LRM) first: the line is always left to right, also when the name starts
+		// with Hebrew / Arabic (the number and " | Store Link" stay in their places)
 		if idx < len(links) && links[idx] != "" {
-			sb.WriteString(fmt.Sprintf("%d. <a href=\"%s\">%s</a>%s\n", idx+1, links[idx], telegram.EscapeHTML(name), store))
+			sb.WriteString(fmt.Sprintf("\u200e%d. <a href=\"%s\">%s</a>%s\n", idx+1, links[idx], telegram.EscapeHTML(name), store))
 		} else {
-			sb.WriteString(fmt.Sprintf("%d. <code>%s</code>\n", idx+1, telegram.EscapeHTML(name)))
+			sb.WriteString(fmt.Sprintf("\u200e%d. <code>%s</code>%s\n", idx+1, telegram.EscapeHTML(name), store))
 		}
 	}
 	out := strings.TrimRight(sb.String(), "\n")

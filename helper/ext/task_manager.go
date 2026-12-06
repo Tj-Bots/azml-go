@@ -262,6 +262,9 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		if t.Status() == types.StatusProcessing {
 			statusText = engine // the step itself: Screenshots, Thumbnail, MediaInfo...
 		}
+		if p, n := QueuePosition(t.GID(), t.Status()); p > 0 { // its place in the queue
+			statusText += fmt.Sprintf(" (#%d of %d)", p, n)
+		}
 		sb.WriteString(fmt.Sprintf("┠ <b>Status:</b> <i>%s</i>\n", telegram.EscapeHTML(statusText)))
 		sb.WriteString(fmt.Sprintf("┠ <b>Processed:</b> %s of %s\n", GetReadableFileSize(t.DownloadedBytes()), GetReadableFileSize(t.Size())))
 		sb.WriteString(fmt.Sprintf("┠ <b>Speed:</b> %s/s\n", GetReadableFileSize(int64(t.Speed()))))
@@ -708,6 +711,30 @@ func AcquireDownloadQueue(ctx context.Context, uid, name string, size int64, cha
 	}
 
 	return false, nil
+}
+
+// QueuePosition: the place of a waiting task in its queue (download or upload) and how
+// many wait there; 0 when it does not wait.
+func QueuePosition(uid string, st types.TaskStatus) (int, int) {
+	queueLock.Lock()
+	defer queueLock.Unlock()
+	order, waiting := queuedDLOrder, queuedDL
+	if st == types.StatusQueuedUP {
+		order, waiting = queuedUPOrder, queuedUP
+	} else if st != types.StatusQueuedDL {
+		return 0, 0
+	}
+	pos, n := 0, 0
+	for _, u := range order {
+		if _, ok := waiting[u]; !ok {
+			continue // left the queue (cancelled / started)
+		}
+		n++
+		if u == uid {
+			pos = n
+		}
+	}
+	return pos, n
 }
 
 // ReleaseDownload removes a task from nonQueuedDL and signals the next queued task.

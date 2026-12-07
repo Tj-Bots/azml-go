@@ -2161,6 +2161,7 @@ func (b *BotApp) applyUserSettingValue(ctx context.Context, peer tg.InputPeerCla
 			val = "Cleared"
 		} else {
 			u.AutoFlags = val
+			u.AutoLeechOnByItself()
 		}
 		fieldName = "Auto Flags"
 	case "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":

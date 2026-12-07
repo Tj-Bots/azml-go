@@ -19,3 +19,17 @@ func TestCaptionName(t *testing.T) {
 		}
 	}
 }
+
+func TestAutoLeechYtdl(t *testing.T) {
+	for l, want := range map[string]bool{
+		"https://www.youtube.com/watch?v=x": true, "https://youtu.be/x": true, "https://m.facebook.com/v": true,
+		"https://example.com/youtube.com.mkv": false, "https://box.com/f.mkv": false, "magnet:?xt=1": false,
+	} {
+		if isYtdlSite(l) != want {
+			t.Errorf("isYtdlSite(%q) != %v", l, want)
+		}
+	}
+	if got := ytdlFlags("-vt -d -ss 6 -meta x -sp 1GB"); got != "-d -ss 6" {
+		t.Errorf("ytdlFlags = %q", got)
+	}
+}

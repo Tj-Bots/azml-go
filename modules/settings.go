@@ -391,7 +391,7 @@ func (m *SettingsModule) settingsChanged(u *types.UserSettings) bool {
 		len(u.Metadata) > 0 || u.DumpChatID != 0 || len(u.FFmpegCommands) > 0 || u.YtOpt != "" ||
 		u.MPrefix != "" || u.MSuffix != "" || u.MRemname != "" || u.RclonePath != "" || u.RcloneFlags != "" ||
 		u.StopDup != "" || u.DefaultUpload != "" || u.GDriveID != "" || u.IndexURL != "" || u.UserTokens ||
-		u.AutoLeech || u.AutoFlags != "" || u.AutoCapName
+		u.AutoLeech || u.AutoLeechSet || u.AutoFlags != "" || u.AutoCapName
 }
 
 func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) (string, *telegram.ButtonMaker) {
@@ -1103,7 +1103,7 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		u.YtOpt = ""
 		u.MPrefix, u.MSuffix, u.MRemname, u.RclonePath, u.RcloneFlags, u.StopDup, u.DefaultUpload = "", "", "", "", "", "", ""
 		u.GDriveID, u.IndexURL, u.UserTokens = "", "", false
-		u.AutoLeech, u.AutoFlags, u.AutoCapName = false, "", false
+		u.AutoLeech, u.AutoLeechSet, u.AutoFlags, u.AutoCapName = false, false, "", false
 		if u.CustomThumb != "" {
 			_ = os.Remove(u.CustomThumb)
 			u.CustomThumb = ""
@@ -1147,11 +1147,14 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		note := ""
 		switch action {
 		case "al_toggle":
-			u.AutoLeech = !u.AutoLeech
+			u.AutoLeech, u.AutoLeechSet = !u.AutoLeech, true
 			note = "Auto Leech is now " + onOff(u.AutoLeech)
 		case "al_capname":
 			u.AutoCapName = !u.AutoCapName
 			note = "Name From Caption is now " + onOff(u.AutoCapName)
+			if u.AutoCapName {
+				u.AutoLeechOnByItself()
+			}
 		}
 		if action != "autoleech" {
 			go func(usr *types.UserSettings) { _ = ext.DB.SaveUser(usr) }(u)

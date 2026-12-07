@@ -32,9 +32,10 @@ type UserSettings struct {
 	RemnameRegex   string            `json:"remname_regex" bson:"remname_regex"`
 	RenameMethod   string            `json:"rename_method" bson:"rename_method"` // "auto" or "regex"
 	Autorename     bool              `json:"autorename" bson:"autorename"`
-	AutoLeech      bool              `json:"auto_leech,omitempty" bson:"auto_leech,omitempty"`       // every link / file he sends is leeched
-	AutoFlags      string            `json:"auto_flags,omitempty" bson:"auto_flags,omitempty"`       // flags added to every Auto Leech task
-	AutoCapName    bool              `json:"auto_cap_name,omitempty" bson:"auto_cap_name,omitempty"` // Auto Leech: a file's caption is its new name
+	AutoLeech      bool              `json:"auto_leech,omitempty" bson:"auto_leech,omitempty"`         // every link / file he sends is leeched
+	AutoLeechSet   bool              `json:"auto_leech_set,omitempty" bson:"auto_leech_set,omitempty"` // he turned Auto Leech on/off himself
+	AutoFlags      string            `json:"auto_flags,omitempty" bson:"auto_flags,omitempty"`         // flags added to every Auto Leech task
+	AutoCapName    bool              `json:"auto_cap_name,omitempty" bson:"auto_cap_name,omitempty"`   // Auto Leech: a file's caption is its new name
 	Caption        string            `json:"caption" bson:"caption"`
 	CustomThumb    string            `json:"custom_thumb" bson:"custom_thumb"`
 	SplitSize      int64             `json:"split_size" bson:"split_size"`
@@ -319,4 +320,12 @@ func (u *UserSettings) StopDupOn(botDefault bool) bool {
 		return u.StopDup == "on"
 	}
 	return botDefault
+}
+
+// AutoLeechOnByItself: he set something of Auto Leech (flags, caption name), so it goes on,
+// unless he turned it off himself.
+func (u *UserSettings) AutoLeechOnByItself() {
+	if !u.AutoLeechSet {
+		u.AutoLeech = true
+	}
 }

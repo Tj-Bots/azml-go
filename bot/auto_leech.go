@@ -2,6 +2,7 @@ package bot
 
 import (
 	"context"
+	"net/url"
 	"path/filepath"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 )
 
 // autoLeech: /us → Leech → Auto Leech. A message of a user who turned it on, with links or a
-// file, becomes "/leech <link> <his Auto Flags>" (one task per link), as if he sent the command.
+// file, becomes "/leech<suffix> <link> <his Auto Flags>" (one task per link), as if he sent the command.
 // Only his own messages: the others in the group are not touched.
 func (b *BotApp) autoLeech(ctx context.Context, m *tg.Message, entities tg.Entities, senderID, chatID int64, text string) bool {
 	u := b.userMap.Get(senderID)
@@ -23,7 +24,7 @@ func (b *BotApp) autoLeech(ctx context.Context, m *tg.Message, entities tg.Entit
 	var cmds []string
 	_, isDoc := m.Media.(*tg.MessageMediaDocument) // files and videos (not photos)
 	if isDoc {
-		cmd := "/leech " + flags
+		cmd := "/" + telegram.BotCommands.Leech[0] + " " + flags
 		if u.AutoCapName {
 			if name := captionName(text, mediaFileName(m.Media)); name != "" {
 				cmd += ` -n "` + name + `"`
@@ -32,8 +33,11 @@ func (b *BotApp) autoLeech(ctx context.Context, m *tg.Message, entities tg.Entit
 		cmds = append(cmds, cmd)
 	} else {
 		for _, w := range strings.Fields(text) {
-			if strings.HasPrefix(w, "http://") || strings.HasPrefix(w, "https://") || strings.HasPrefix(w, "magnet:") {
-				cmds = append(cmds, "/leech "+w+" "+flags)
+			switch {
+			case isYtdlSite(w): // YouTube, Instagram ...: yt-dlp (its quality buttons), not a direct download
+				cmds = append(cmds, "/"+telegram.BotCommands.Ytdl[0]+" "+w+" "+ytdlFlags(flags))
+			case strings.HasPrefix(w, "http://") || strings.HasPrefix(w, "https://") || strings.HasPrefix(w, "magnet:"):
+				cmds = append(cmds, "/"+telegram.BotCommands.Leech[0]+" "+w+" "+flags)
 			}
 		}
 	}
@@ -49,6 +53,45 @@ func (b *BotApp) autoLeech(ctx context.Context, m *tg.Message, entities tg.Entit
 		go b.routeMessage(context.WithoutCancel(ctx), &mm, entities)
 	}
 	return true
+}
+
+// ytdlSites: the sites of video pages (not files): a link of them goes to /ytdl.
+var ytdlSites = []string{
+	"youtube.com", "youtu.be", "instagram.com", "tiktok.com", "twitter.com", "x.com", "facebook.com",
+	"fb.watch", "vimeo.com", "dailymotion.com", "reddit.com", "twitch.tv", "soundcloud.com", "pinterest.com",
+	"bilibili.com", "rumble.com", "threads.net", "snapchat.com",
+}
+
+func isYtdlSite(link string) bool {
+	u, err := url.Parse(link)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	for _, s := range ytdlSites {
+		if host == s || strings.HasSuffix(host, "."+s) {
+			return true
+		}
+	}
+	return false
+}
+
+// ytdlFlags: of the Auto Flags, the ones /ytdl has too (-d, -med, -z, -ss N, -t link, -up host).
+func ytdlFlags(flags string) string {
+	toks := strings.Fields(flags)
+	var out []string
+	for i := 0; i < len(toks); i++ {
+		switch toks[i] {
+		case "-d", "-doc", "-med", "-media", "-z", "-zip":
+			out = append(out, toks[i])
+		case "-ss", "-t", "-up":
+			if i+1 < len(toks) {
+				out = append(out, toks[i], toks[i+1])
+				i++
+			}
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // captionName: the first line of the caption as a file name, with the file's extension if it has none.

@@ -11,20 +11,22 @@ import (
 	"time"
 )
 
-// GDFlix (gdflix.*/file/...) and HubCloud (hubcloud.*/drive/... or /video/...), any domain or subdomain
+// GDFlix (gdflix.*/file/...), HubCloud (hubcloud.*/drive/... or /video/...) and HubDrive
+// (hubdrive.*/file/...), any domain or subdomain
 
 const hostUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 var (
 	gdflixLinkRe   = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*gdflix\.[a-z.]+/file/[a-z0-9]+`)
 	hubcloudLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubcloud\.[a-z.]+/(?:drive|video)/[a-z0-9]+`)
+	hubdriveLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubdrive\.[a-z.]+/file/[a-z0-9]+`)
 	hrefRe         = regexp.MustCompile(`(?i)href\s*=\s*["']([^"']+)["']`)
 	hubVarURLRe    = regexp.MustCompile(`var\s+url\s*=\s*'([^']+)'`)
 )
 
 // IsHostDDL says if the link is from a host whose download link the bot finds by itself
 func IsHostDDL(link string) bool {
-	return gdflixLinkRe.MatchString(link) || hubcloudLinkRe.MatchString(link)
+	return gdflixLinkRe.MatchString(link) || hubcloudLinkRe.MatchString(link) || hubdriveLinkRe.MatchString(link)
 }
 
 func hostGet(link, referer string, follow bool) (*http.Response, string, error) {
@@ -162,4 +164,18 @@ func extractHubCloud(link string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("HubCloud: no download server works for this file")
+}
+
+// extractHubDrive: its own Direct needs a login, so through its HubCloud Server
+func extractHubDrive(link string) (string, error) {
+	resp, page, err := hostGet(link, "", true)
+	if err != nil {
+		return "", err
+	}
+	for _, l := range pageLinks(page, resp.Request.URL.String()) {
+		if hubcloudLinkRe.MatchString(l) {
+			return extractHubCloud(l)
+		}
+	}
+	return "", fmt.Errorf("HubDrive: no HubCloud Server for this file")
 }

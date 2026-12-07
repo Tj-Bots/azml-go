@@ -8,6 +8,7 @@ func TestIsHostDDL(t *testing.T) {
 		"https://new10.gdflix.io/file/kqYgiIqnnUxzgwK": true,
 		"https://hubcloud.mov/drive/uvv4zezzundszu1":   true,
 		"https://www.hubcloud.one/video/abc123":        true,
+		"https://hubdrive.blog/file/1875825699":        true,
 		"https://example.com/file/abc":                 false,
 		"https://gdflix.vip/login":                     false,
 	} {

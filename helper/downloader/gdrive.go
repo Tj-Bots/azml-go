@@ -395,12 +395,11 @@ func (g *GDriveClient) GetFolderFiles(folderID string, currentPath string) ([]GD
 	return allFiles, nil
 }
 
-// DownloadFile downloads a Google Drive file using Aria2c (16 connections) or HTTP streaming fallback
+// DownloadFile downloads a Google Drive file using Aria2c (16 connections) or HTTP streaming fallback.
+// With token.pickle it goes through the Drive API; if that fails (403: download quota, no access ...)
+// and GDRIVE_WORKER is set, it downloads the file again through the worker.
 func (g *GDriveClient) DownloadFile(ctx context.Context, fileID, destDir, fileName string, progress func(curr, total int64, speed float64)) error {
 	token, err := g.GetAccessToken()
-	downloadURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s?alt=media&supportsAllDrives=true", fileID)
-	header := fmt.Sprintf("Authorization: Bearer %s", token)
-	var headers []string
 	if err != nil || isPublicID(fileID) {
 		if gdriveWorker() == "" {
 			if err == nil {
@@ -408,9 +407,29 @@ func (g *GDriveClient) DownloadFile(ctx context.Context, fileID, destDir, fileNa
 			}
 			return err
 		}
-		downloadURL, header, token = workerFileURL(fileID, fileName), "", ""
-	} else {
-		headers = []string{header}
+		return g.downloadFrom(ctx, workerFileURL(fileID, fileName), "", destDir, fileName, progress)
+	}
+	apiURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files/%s?alt=media&supportsAllDrives=true", fileID)
+	err = g.downloadFrom(ctx, apiURL, token, destDir, fileName, progress)
+	if err == nil || ctx.Err() != nil || gdriveWorker() == "" {
+		return err
+	}
+	log.Printf("[GDRIVE] %s: token download failed (%v), trying GDRIVE_WORKER", fileID, err)
+	out := filepath.Join(destDir, fileName)
+	_ = os.Remove(out)
+	_ = os.Remove(out + ".aria2")
+	if wErr := g.downloadFrom(ctx, workerFileURL(fileID, fileName), "", destDir, fileName, progress); wErr != nil {
+		return fmt.Errorf("%v; worker: %v", err, wErr)
+	}
+	g.markPublic(fileID)
+	return nil
+}
+
+// downloadFrom: one download of downloadURL (with the token if given) into destDir/fileName.
+func (g *GDriveClient) downloadFrom(ctx context.Context, downloadURL, token, destDir, fileName string, progress func(curr, total int64, speed float64)) error {
+	var headers []string
+	if token != "" {
+		headers = []string{"Authorization: Bearer " + token}
 	}
 
 	// Try fast 16-connection download via Aria2c

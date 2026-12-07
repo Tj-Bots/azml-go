@@ -14,6 +14,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -390,8 +392,27 @@ func mediaInfoLink(filePath, name string) string {
 	if strings.TrimSpace(info) == "" {
 		return ""
 	}
-	link, err := createTelegraphPage("MediaInfo", formatMediaInfoHTML(name, info))
+	content := formatMediaInfoHTML(name, info)
+	link, err := createTelegraphPage("MediaInfo", content)
+	for try := 0; err != nil && try < 2; try++ {
+		// FLOOD_WAIT_n: Telegraph wants a pause; another error: a new account (a bad token)
+		wait := 3 * time.Second
+		if n, convErr := strconv.Atoi(strings.TrimPrefix(regexp.MustCompile(`FLOOD_WAIT_\d+`).FindString(err.Error()), "FLOOD_WAIT_")); convErr == nil {
+			if n > 30 {
+				break
+			}
+			wait = time.Duration(n+1) * time.Second
+		} else {
+			telegraphMu.Lock()
+			telegraphToken = ""
+			telegraphMu.Unlock()
+		}
+		log.Printf("[MediaInfo] Telegraph failed for %s: %v (retry in %s)", name, err, wait)
+		time.Sleep(wait)
+		link, err = createTelegraphPage("MediaInfo", content)
+	}
 	if err != nil {
+		log.Printf("[MediaInfo] no MediaInfo button for %s: %v", name, err)
 		return ""
 	}
 	return link

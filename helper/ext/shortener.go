@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -181,8 +182,8 @@ func CheckingAccess(userID int64, isGroup bool, botUsername string, userCache *t
 	validityStr := GetReadableTime(cfg.TokenTimeout)
 
 	if cfg.TokenInPM && isGroup {
-		btn.UButtonStyled("◈ "+telegram.ToSmallCaps("Get Token in PM"), fmt.Sprintf("https://t.me/%s?start=req_%d", botUsername, userID), "primary")
-		msg := fmt.Sprintf("<i>Temporary Token has expired.</i> Click below to get token generation link in PM.\n<b>Validity:</b> <code>%s</code>", validityStr)
+		btn.UButton("Get Token in PM", fmt.Sprintf("https://t.me/%s?start=req_%d", botUsername, userID))
+		msg := fmt.Sprintf("<i>Temporary Token has been expired,</i> Kindly get a New Temp Token in PM to start using bot Again.\n<b>Validity :</b> <code>%s</code>", validityStr)
 		return msg, btn
 	}
 
@@ -191,31 +192,55 @@ func CheckingAccess(userID int64, isGroup bool, botUsername string, userCache *t
 	botStartURL := fmt.Sprintf("https://t.me/%s?start=%s", botUsername, encodedPayload)
 	shortenedURL := ShortURL(botStartURL)
 
-	btn.UButtonStyled("◈ "+telegram.ToSmallCaps("Generate New Token"), shortenedURL, "success")
-	msg := fmt.Sprintf("<i>Temporary Token has expired.</i> Kindly generate a new token to use the bot.\n<b>Validity:</b> <code>%s</code>", validityStr)
+	btn.UButton("Generate New Token", shortenedURL) // like the Python bot (TJML-X)
+	msg := fmt.Sprintf("<i>Temporary Token has been expired,</i> Kindly generate a New Temp Token to start using bot Again.\n<b>Validity :</b> <code>%s</code>", validityStr)
 	return msg, btn
 }
 
-func VerifyToken(tokenPayload string, senderID int64, userCache *types.SafeUserMap) (bool, string) {
-	raw, err := base64.RawURLEncoding.DecodeString(tokenPayload)
+// TokenStart: "/start <token link>" like the Python bot (TJML-X): the token with an "Activate
+// Temporary Token" button (activate = "" when there is nothing to activate). ok = false: not a token.
+func TokenStart(payload string, senderID int64, userCache *types.SafeUserMap) (ok bool, text, activate string) {
+	cfg := config.Get()
+	if cfg.TokenTimeout <= 0 {
+		return false, "", ""
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(payload)
 	if err != nil {
-		raw, err = base64.StdEncoding.DecodeString(tokenPayload)
+		raw, err = base64.StdEncoding.DecodeString(payload)
 	}
 	if err != nil {
-		return false, "Invalid Token Payload!"
+		return false, "", ""
 	}
 	parts := strings.Split(string(raw), "&&")
 	if len(parts) != 2 {
-		return false, "Malformed Token Payload!"
+		return false, "", ""
 	}
-	token := parts[0]
+	uid, err := strconv.ParseInt(parts[1], 10, 64)
+	if err != nil {
+		return false, "", ""
+	}
+	if uid != senderID {
+		return true, "<b>Temporary Token is not yours!</b>\n\n<i>Kindly generate your own.</i>", ""
+	}
 	u := userCache.GetOrCreate(senderID)
-	if u.Token != token {
-		return false, "Token mismatch or expired. Please generate a new one."
+	if u.Token == "" || u.Token != parts[0] {
+		return true, "<b>Temporary Token already used!</b>\n\n<i>Kindly generate a new one.</i>", ""
 	}
+	if cfg.LoginPass != "" && u.Token == cfg.LoginPass {
+		return true, "<b>Bot Already Logged In via Password</b>\n\n<i>No Need to Accept Temp Tokens.</i>", ""
+	}
+	return true, fmt.Sprintf("<b><u>Generated Temporary Login Token!</u></b>\n<b>Temp Token:</b> <code>%s</code>\n<b>Validity:</b> %s",
+		parts[0], GetReadableTime(cfg.TokenTimeout)), parts[0]
+}
 
+// ActivateToken: the "Activate Temporary Token" button; false when the token was used already.
+func ActivateToken(token string, userID int64, userCache *types.SafeUserMap) bool {
+	u := userCache.GetOrCreate(userID)
+	if token == "" || u.Token != token {
+		return false
+	}
+	u.Token = uuid.NewString()
 	u.TokenTime = time.Now().Unix()
 	_ = DB.SaveUser(u)
-	cfg := config.Get()
-	return true, fmt.Sprintf("✓ <b>Token Verified Successfully!</b>\n<b>Validity:</b> <code>%s</code>", GetReadableTime(cfg.TokenTimeout))
+	return true
 }

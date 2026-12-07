@@ -83,7 +83,7 @@ func (m *LeechModule) HandleLeech(ctx context.Context, peer tg.InputPeerClass, m
 		if btn != nil {
 			markup = btn.BuildMenu(1)
 		}
-		_, _ = m.sender.SendMessage(ctx, peer, msgText, msg.MessageID, markup)
+		_, _ = m.sender.SendMessage(ctx, peer, tokenRefusal(msg, msgText), msg.MessageID, markup)
 		m.deleteCommandLinks(peer, msg) // like the Python bot: the refused command goes too
 		return
 	}

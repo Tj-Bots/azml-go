@@ -173,8 +173,30 @@ func (m *HelpModule) HandleStart(ctx context.Context, peer tg.InputPeerClass, ms
 		if HandleStoreStart(ctx, m.sender, peer, msg, tokenArg) {
 			return
 		}
-		if ok, reply := ext.VerifyToken(tokenArg, msg.UserID, m.userMap); ok {
-			_, _ = m.sender.SendMessage(ctx, peer, reply, msg.MessageID, nil)
+		if uid := strings.TrimPrefix(tokenArg, "req_"); uid != tokenArg { // TOKEN_IN_PM: "Get Token in PM"
+			if uid != fmt.Sprintf("%d", msg.UserID) {
+				_, _ = m.sender.SendMessage(ctx, peer, "<b>Temporary Token is not yours!</b>\n\n<i>Kindly generate your own.</i>", msg.MessageID, nil)
+				return
+			}
+			text, btn := ext.CheckingAccess(msg.UserID, false, telegram.CurrentBotUsername, m.userMap)
+			if text == "" {
+				text = "<b>Your Temporary Token is still valid!</b>"
+			}
+			var markup tg.ReplyMarkupClass
+			if btn != nil {
+				markup = btn.BuildMenu(1)
+			}
+			_, _ = m.sender.SendMessage(ctx, peer, text, msg.MessageID, markup)
+			return
+		}
+		if ok, text, token := ext.TokenStart(tokenArg, msg.UserID, m.userMap); ok { // like the Python bot
+			var markup tg.ReplyMarkupClass
+			if token != "" {
+				btn := telegram.NewButtonMaker()
+				btn.IButton("Activate Temporary Token", "pass "+token)
+				markup = btn.BuildMenu(2)
+			}
+			_, _ = m.sender.SendMessage(ctx, peer, text, msg.MessageID, markup)
 			return
 		}
 	}
@@ -232,6 +254,22 @@ func (m *HelpModule) HandleStats(ctx context.Context, peer tg.InputPeerClass, ms
 }
 
 func (m *HelpModule) HandleStatsCallback(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64) {
+	// "Activate Temporary Token" of a token link (like the Python bot)
+	if tok := strings.TrimPrefix(data, "pass "); tok != data {
+		if tok == "activated" {
+			_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+			return
+		}
+		if !ext.ActivateToken(tok, fromUID, m.userMap) {
+			_ = m.sender.AnswerCallback(ctx, queryID, "Already Used, Generate New One", true)
+			return
+		}
+		_ = m.sender.AnswerCallback(ctx, queryID, "Activated Temporary Token!", true)
+		btn := telegram.NewButtonMaker()
+		btn.IButton("✅️ Activated ✅", "pass activated")
+		_ = m.sender.EditButtons(ctx, peer, msgID, btn, 1)
+		return
+	}
 	// the Help button of /start and ◀️ back to it: "start_help <uid>" / "start_back <uid>"
 	if strings.HasPrefix(data, "start_help") || strings.HasPrefix(data, "start_back") {
 		if f := strings.Fields(data); len(f) > 1 && f[1] != fmt.Sprintf("%d", fromUID) {

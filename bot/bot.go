@@ -1075,7 +1075,7 @@ func (b *BotApp) routeCallback(ctx context.Context, cb *tg.UpdateBotCallbackQuer
 	}
 
 	switch {
-	case strings.HasPrefix(data, "stats") || strings.HasPrefix(data, "wzmlx") || strings.HasPrefix(data, "start_"):
+	case strings.HasPrefix(data, "stats") || strings.HasPrefix(data, "wzmlx") || strings.HasPrefix(data, "start_") || strings.HasPrefix(data, "pass "):
 		if b.statsCbHandler != nil {
 			b.statsCbHandler(ctx, peer, cb.QueryID, cb.MsgID, data, cb.UserID)
 		}

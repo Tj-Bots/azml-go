@@ -100,7 +100,7 @@ func (m *LeechModule) HandlePoster(ctx context.Context, peer tg.InputPeerClass, 
 		if btn != nil {
 			markup = btn.BuildMenu(1)
 		}
-		_, _ = m.sender.SendMessage(ctx, peer, msgText, msg.MessageID, markup)
+		_, _ = m.sender.SendMessage(ctx, peer, tokenRefusal(msg, msgText), msg.MessageID, markup)
 		return
 	}
 	if !m.forceSubOK(ctx, peer, msg, func() { m.HandlePoster(context.Background(), peer, msg) }) {

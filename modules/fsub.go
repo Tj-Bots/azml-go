@@ -304,3 +304,12 @@ func (m *LeechModule) timeIntervalOK(ctx context.Context, peer tg.InputPeerClass
 func (m *LeechModule) TaskGate(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext, resume func()) bool {
 	return m.forceSubOK(ctx, peer, msg, resume)
 }
+
+// tokenRefusal: "token expired" like the Python bot (TJML-X): User: tag, then the numbered reason.
+func tokenRefusal(msg *types.MessageContext, reason string) string {
+	tag := fmt.Sprintf("<a href=\"tg://user?id=%d\">%s</a>", msg.UserID, telegram.EscapeHTML(msg.SenderName))
+	if msg.Username != "" {
+		tag = "@" + msg.Username
+	}
+	return fmt.Sprintf("<b><i>User:</i> %s</b>,\n\n<b>1</b>: %s\n", tag, reason)
+}

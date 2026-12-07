@@ -1047,16 +1047,30 @@ func (m *BotSettingsModule) buildShortenerMenu() (string, *telegram.ButtonMaker)
 	}
 	btn.Row()
 
-	btn.IButton("24 Hours", "botset setshrt 86400")
-	btn.IButton("12 Hours", "botset setshrt 43200")
-	btn.IButton("6 Hours", "botset setshrt 21600")
+	preset := false
+	for _, p := range []struct {
+		label string
+		secs  int
+	}{{"24 Hours", 86400}, {"12 Hours", 43200}, {"6 Hours", 21600}} {
+		data := fmt.Sprintf("botset setshrt %d", p.secs)
+		if isActive && int(cfg.TokenTimeout) == p.secs {
+			preset = true
+			btn.IButtonStyled("✓ "+p.label, data, "success")
+		} else {
+			btn.IButton(p.label, data)
+		}
+	}
 	btn.Row()
 
 	btn.IButton("Set Domain", "botset prompt_shrt_domain")
 	btn.IButton("Set API Key", "botset prompt_shrt_api")
 	btn.Row()
 
-	btn.IButton("Custom Validity", "botset prompt_shrt_val")
+	if isActive && !preset {
+		btn.IButtonStyled("✓ Custom Validity", "botset prompt_shrt_val", "success")
+	} else {
+		btn.IButton("Custom Validity", "botset prompt_shrt_val")
+	}
 	btn.Row()
 
 	btn.IButtonStyled("◀️", "botset back", "primary")

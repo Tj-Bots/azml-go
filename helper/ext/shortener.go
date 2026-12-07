@@ -182,7 +182,7 @@ func CheckingAccess(userID int64, isGroup bool, botUsername string, userCache *t
 	validityStr := GetReadableTime(cfg.TokenTimeout)
 
 	if cfg.TokenInPM && isGroup {
-		btn.UButton("Get Token in PM", fmt.Sprintf("https://t.me/%s?start=req_%d", botUsername, userID))
+		btn.UButtonStyled("Get Token in PM", fmt.Sprintf("https://t.me/%s?start=req_%d", botUsername, userID), "success")
 		msg := fmt.Sprintf("<i>Temporary Token has been expired,</i> Kindly get a New Temp Token in PM to start using bot Again.\n<b>Validity :</b> <code>%s</code>", validityStr)
 		return msg, btn
 	}
@@ -192,7 +192,7 @@ func CheckingAccess(userID int64, isGroup bool, botUsername string, userCache *t
 	botStartURL := fmt.Sprintf("https://t.me/%s?start=%s", botUsername, encodedPayload)
 	shortenedURL := ShortURL(botStartURL)
 
-	btn.UButton("Generate New Token", shortenedURL) // like the Python bot (TJML-X)
+	btn.UButtonStyled("Generate New Token", shortenedURL, "success") // like the Python bot (TJML-X)
 	msg := fmt.Sprintf("<i>Temporary Token has been expired,</i> Kindly generate a New Temp Token to start using bot Again.\n<b>Validity :</b> <code>%s</code>", validityStr)
 	return msg, btn
 }

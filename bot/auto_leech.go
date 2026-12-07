@@ -23,9 +23,13 @@ func (b *BotApp) autoLeech(ctx context.Context, m *tg.Message, entities tg.Entit
 	flags := strings.TrimSpace(u.AutoFlags)
 	var cmds []string
 	_, isDoc := m.Media.(*tg.MessageMediaDocument) // files and videos (not photos)
+	msgFlags := messageFlags(text)
+	if msgFlags != "" { // flags written in the message itself ("link -e", a file with caption "-z") come too
+		flags = strings.TrimSpace(flags + " " + msgFlags)
+	}
 	if isDoc {
 		cmd := "/" + telegram.BotCommands.Leech[0] + " " + flags
-		if u.AutoCapName {
+		if u.AutoCapName && msgFlags == "" {
 			if name := captionName(text, mediaFileName(m.Media)); name != "" {
 				cmd += ` -n "` + name + `"`
 			}
@@ -36,7 +40,7 @@ func (b *BotApp) autoLeech(ctx context.Context, m *tg.Message, entities tg.Entit
 			switch {
 			case isYtdlSite(w): // YouTube, Instagram ...: yt-dlp (its quality buttons), not a direct download
 				cmds = append(cmds, "/"+telegram.BotCommands.Ytdl[0]+" "+w+" "+ytdlFlags(flags))
-			case strings.HasPrefix(w, "http://") || strings.HasPrefix(w, "https://") || strings.HasPrefix(w, "magnet:"):
+			case isAutoLink(w):
 				cmds = append(cmds, "/"+telegram.BotCommands.Leech[0]+" "+w+" "+flags)
 			}
 		}
@@ -53,6 +57,25 @@ func (b *BotApp) autoLeech(ctx context.Context, m *tg.Message, entities tg.Entit
 		go b.routeMessage(context.WithoutCancel(ctx), &mm, entities)
 	}
 	return true
+}
+
+// isAutoLink: a link Auto Leech takes (http, https or magnet)
+func isAutoLink(w string) bool {
+	return strings.HasPrefix(w, "http://") || strings.HasPrefix(w, "https://") || strings.HasPrefix(w, "magnet:")
+}
+
+// messageFlags: the message without its links, if it is flags ("-e", "-z -ss 3"), else "".
+func messageFlags(text string) string {
+	var rest []string
+	for _, w := range strings.Fields(text) {
+		if !isAutoLink(w) {
+			rest = append(rest, w)
+		}
+	}
+	if len(rest) == 0 || !strings.HasPrefix(rest[0], "-") || len(rest[0]) < 2 {
+		return ""
+	}
+	return strings.Join(rest, " ")
 }
 
 // ytdlSites: the sites of video pages (not files): a link of them goes to /ytdl.

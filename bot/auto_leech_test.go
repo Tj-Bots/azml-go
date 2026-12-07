@@ -33,3 +33,20 @@ func TestAutoLeechYtdl(t *testing.T) {
 		t.Errorf("ytdlFlags = %q", got)
 	}
 }
+
+func TestMessageFlags(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://gdflix.dev/file/x -e":       "-e",
+		"-z -ss 3 https://a.com/f":           "-z -ss 3",
+		"https://a.com/f":                    "",
+		"check this https://a.com/f movie":   "",
+		"-e":                                 "-e",
+		"My Movie 2024":                      "",
+		"- x":                                "",
+		"https://a.com/1 https://a.com/2 -e": "-e",
+	} {
+		if got := messageFlags(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}

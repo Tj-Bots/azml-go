@@ -67,7 +67,8 @@ func captionName(caption, fileName string) string {
 	if line == "" {
 		return ""
 	}
-	if ext := filepath.Ext(fileName); ext != "" && !strings.EqualFold(filepath.Ext(line), ext) {
+	// the caption's own extension wins ("Test.mkv" stays .mkv); without one, the file's is added
+	if ext := filepath.Ext(fileName); ext != "" && !hasFileExt(line) {
 		line += ext
 	}
 	return line
@@ -87,4 +88,23 @@ func mediaFileName(media tg.MessageMediaClass) string {
 		}
 	}
 	return ""
+}
+
+// hasFileExt: the name ends with an extension (".mkv", ".mp4", ".srt"), not "Vol. 1.5" or "Mr. X".
+func hasFileExt(name string) bool {
+	e := strings.TrimPrefix(filepath.Ext(name), ".")
+	if len(e) < 2 || len(e) > 4 || len(name) < len(e)+2 || name[len(name)-len(e)-2] == ' ' {
+		return false
+	}
+	letter := false
+	for _, r := range e {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
+			letter = true
+		case r >= '0' && r <= '9':
+		default:
+			return false
+		}
+	}
+	return letter
 }

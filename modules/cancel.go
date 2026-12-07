@@ -101,7 +101,7 @@ func (m *CancelModule) HandleCancel(ctx context.Context, peer tg.InputPeerClass,
 	}()
 }
 
-// HandleForceStart: /fs gid (or a reply to the task): a queued task starts now. Owner, sudo or its user.
+// HandleForceStart: /fs gid (or a reply to the task): a queued task starts now. Owner and sudo only.
 func (m *CancelModule) HandleForceStart(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
 	gid := ""
 	if f := strings.Fields(msg.Text); len(f) > 1 {
@@ -124,8 +124,8 @@ func (m *CancelModule) HandleForceStart(ctx context.Context, peer tg.InputPeerCl
 		m.replyAndVanish(peer, msg, fmt.Sprintf("GID: <code>%s</code> Not Found.", telegram.EscapeHTML(gid)))
 		return
 	}
-	if !telegram.IsOwner(msg.UserID) && !telegram.IsSudo(msg.UserID, m.userMap) && task.UserID() != msg.UserID {
-		m.replyAndVanish(peer, msg, "This task is not for you!")
+	if !telegram.IsOwner(msg.UserID) && !telegram.IsSudo(msg.UserID, m.userMap) { // else everyone skips the queue
+		m.replyAndVanish(peer, msg, "This command is only for Sudo/Owner!")
 		return
 	}
 	if !ext.ForceStart(task.GID()) {

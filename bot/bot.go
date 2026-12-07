@@ -673,9 +673,9 @@ func (b *BotApp) routeMessage(ctx context.Context, m *tg.Message, entities tg.En
 	}
 
 	text := strings.TrimSpace(m.Message)
-	// the "Leech with Bot" link of /search: "/start tor_<hash>" is a leech of its magnet
-	if magnet := ext.SearchStartMagnet(text); magnet != "" {
-		text = "/" + telegram.BotCommands.Leech[0] + " " + magnet
+	// the "Leech with Bot" link of /search: a leech of its magnet in the chat of the search
+	if b.searchStart(ctx, m, entities, peer, senderID, text) {
+		return
 	}
 
 	// Automatically record user has started/interacted in PM

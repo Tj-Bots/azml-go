@@ -24,7 +24,8 @@ import (
 )
 
 // SearchModule: /search — torrents of PirateBay, Nyaa and LimeTorrents on a Telegraph page; every
-// result has a "Leech with Bot" link (t.me/bot?start=tor_<hash>) that starts the leech in PM.
+// result has a "Leech with Bot" link (t.me/bot?start=tor_<token>_<n>) that starts the leech in the
+// chat of the search (the group too), as if its user sent /leech there.
 type SearchModule struct {
 	sender  *telegram.MessageSender
 	userMap *types.SafeUserMap
@@ -196,7 +197,7 @@ func tgLink(href, text string) tgNode {
 	return tgNode{Tag: "a", Attrs: map[string]string{"href": href}, Children: []interface{}{text}}
 }
 
-func searchPage(q string, res []torResult, bot string) string {
+func searchPage(q string, res []torResult, bot, token string) string {
 	nodes := []interface{}{tgNode{Tag: "h4", Children: []interface{}{"🔍 Results for: " + q}}, tgNode{Tag: "hr"}}
 	for i, r := range res {
 		name := r.Name
@@ -205,9 +206,9 @@ func searchPage(q string, res []torResult, bot string) string {
 		}
 		links := []interface{}{}
 		if bot != "" {
-			links = append(links, tgLink("https://t.me/"+bot+"?start=tor_"+r.Hash, "⬇️ Leech with Bot"), " | ")
+			links = append(links, tgLink(ext.SearchStartLink(bot, token, i), "⬇️ Leech with Bot"), " | ")
 		}
-		links = append(links, tgLink("https://t.me/share/url?url="+url.QueryEscape(ext.SearchMagnet(r.Hash)), "📤 Share Magnet"))
+		links = append(links, tgLink("https://t.me/share/url?url="+url.QueryEscape(ext.SearchMagnet(r.Hash, r.Name)), "📤 Share Magnet"))
 		nodes = append(nodes,
 			tgNode{Tag: "p", Children: []interface{}{tgNode{Tag: "b", Children: []interface{}{
 				fmt.Sprintf("%d. ", i+1), tgLink(r.InfoURL, name)}}}},
@@ -260,10 +261,15 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 			res = res[:80]
 		}
 		bot := strings.TrimPrefix(telegram.CurrentBotUsername, "@")
+		hits := make([]ext.SearchHit, len(res))
+		for i, r := range res {
+			hits[i] = ext.SearchHit{Hash: r.Hash, Name: r.Name}
+		}
+		token := ext.NewSearchSession(msg.ChatID, msg.MessageID, hits)
 		var link string
 		var err error
 		for n := len(res); n > 0; n /= 2 { // too big for one Telegraph page: fewer results
-			if link, err = createTelegraphPage("Results for: "+q, searchPage(q, res[:n], bot)); err == nil {
+			if link, err = createTelegraphPage("Results for: "+q, searchPage(q, res[:n], bot, token)); err == nil {
 				break
 			}
 		}
@@ -275,7 +281,7 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 			"<blockquote><b>╭</b> <b>Query :</b> <code>" + telegram.EscapeHTML(q) + "</code>\n" +
 			fmt.Sprintf("┠ <b>Results :</b> %d\n", len(res)) +
 			"<b>╰</b> <b>Sources :</b> " + strings.Join(src, " | ") + "</blockquote>\n\n" +
-			"<i>⬇️ Leech with Bot on the page starts the leech in PM.</i>"
+			"<i>⬇️ Leech with Bot on the page starts the leech here.</i>"
 		btn := telegram.NewButtonMaker()
 		btn.UButtonStyled("🔍 View Results", link, "primary")
 		btn.Row()

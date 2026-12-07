@@ -1,0 +1,165 @@
+package ext
+
+import (
+	"fmt"
+	"html"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+)
+
+// GDFlix (gdflix.*/file/...) and HubCloud (hubcloud.*/drive/... or /video/...), any domain or subdomain
+
+const hostUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+var (
+	gdflixLinkRe   = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*gdflix\.[a-z.]+/file/[a-z0-9]+`)
+	hubcloudLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubcloud\.[a-z.]+/(?:drive|video)/[a-z0-9]+`)
+	hrefRe         = regexp.MustCompile(`(?i)href\s*=\s*["']([^"']+)["']`)
+	hubVarURLRe    = regexp.MustCompile(`var\s+url\s*=\s*'([^']+)'`)
+)
+
+// IsHostDDL says if the link is from a host whose download link the bot finds by itself
+func IsHostDDL(link string) bool {
+	return gdflixLinkRe.MatchString(link) || hubcloudLinkRe.MatchString(link)
+}
+
+func hostGet(link, referer string, follow bool) (*http.Response, string, error) {
+	c := &http.Client{Timeout: 25 * time.Second}
+	if !follow {
+		c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
+	req, err := http.NewRequest("GET", link, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	req.Header.Set("User-Agent", hostUA)
+	if referer != "" {
+		req.Header.Set("Referer", referer)
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	return resp, string(b), nil
+}
+
+// pageLinks gives the href links of a page (absolute, unescaped)
+func pageLinks(page, base string) []string {
+	bu, _ := url.Parse(base)
+	var out []string
+	for _, m := range hrefRe.FindAllStringSubmatch(page, -1) {
+		l := html.UnescapeString(m[1])
+		if bu != nil {
+			if u, err := bu.Parse(l); err == nil {
+				l = u.String()
+			}
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+// queryParam gives a query value of a link, "" if none
+func queryParam(link, key string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return ""
+	}
+	return u.Query().Get(key)
+}
+
+// redirectTo gives where a link redirects to (one step), "" if it does not
+func redirectTo(link, referer string) string {
+	resp, _, err := hostGet(link, referer, false)
+	if err != nil || resp.StatusCode < 300 || resp.StatusCode >= 400 {
+		return ""
+	}
+	loc := resp.Header.Get("Location")
+	if u, err := resp.Request.URL.Parse(loc); err == nil {
+		return u.String()
+	}
+	return loc
+}
+
+// extractGDFlix: the "Instant DL" button, which leads to a Google download link
+func extractGDFlix(link string) (string, error) {
+	resp, page, err := hostGet(link, "", true)
+	if err != nil {
+		return "", err
+	}
+	base := resp.Request.URL.String()
+	for _, l := range pageLinks(page, base) {
+		if !strings.Contains(l, "instadl") && !strings.Contains(l, "busycdn") {
+			continue
+		}
+		loc := redirectTo(l, base)
+		if g := queryParam(loc, "url"); strings.HasPrefix(g, "http") {
+			return g, nil
+		}
+		if loc != "" && !strings.Contains(loc, ".pages.dev") {
+			return loc, nil
+		}
+	}
+	return "", fmt.Errorf("GDFlix: no Instant DL link for this file")
+}
+
+// extractHubCloud: the FSL Server (Cloudflare R2, fast, supports parts), else the Google server
+// (gpdl), else PixelDrain
+func extractHubCloud(link string) (string, error) {
+	resp, page, err := hostGet(link, "", true)
+	if err != nil {
+		return "", err
+	}
+	base := resp.Request.URL.String()
+	gen := ""
+	if m := hubVarURLRe.FindStringSubmatch(page); m != nil {
+		gen = html.UnescapeString(m[1])
+	} else {
+		for _, l := range pageLinks(page, base) {
+			if strings.Contains(l, "hubcloud.php") {
+				gen = l
+				break
+			}
+		}
+	}
+	if gen == "" {
+		return "", fmt.Errorf("HubCloud: no download page for this file")
+	}
+	resp2, page2, err := hostGet(gen, base, true)
+	if err != nil {
+		return "", err
+	}
+	links := pageLinks(page2, resp2.Request.URL.String())
+	for _, l := range links { // FSL
+		if strings.Contains(l, ".r2.cloudflarestorage.com/") || strings.Contains(l, ".r2.dev/") {
+			return l, nil
+		}
+	}
+	for _, l := range links { // Google server: gpdl -> workers -> ?link=<google>
+		if !strings.Contains(l, "gpdl.") {
+			continue
+		}
+		cur := l
+		for i := 0; i < 4 && cur != ""; i++ {
+			if g := queryParam(cur, "link"); strings.HasPrefix(g, "http") {
+				return g, nil
+			}
+			if strings.Contains(cur, "googleusercontent.com") {
+				return cur, nil
+			}
+			cur = redirectTo(cur, base)
+		}
+	}
+	for _, l := range links { // PixelDrain
+		if m := pixelDrainReg.FindStringSubmatch(l); len(m) == 3 {
+			return fmt.Sprintf("https://pixeldrain.com/api/file/%s?download", m[2]), nil
+		}
+	}
+	return "", fmt.Errorf("HubCloud: no download server works for this file")
+}

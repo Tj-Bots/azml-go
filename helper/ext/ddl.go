@@ -129,6 +129,14 @@ func GenerateDirectLink(rawURL string) (string, error) {
 		return extractSolidfilesLink(rawURL)
 	}
 
+	// GDFlix / HubCloud
+	if gdflixLinkRe.MatchString(rawURL) {
+		return extractGDFlix(rawURL)
+	}
+	if hubcloudLinkRe.MatchString(rawURL) {
+		return extractHubCloud(rawURL)
+	}
+
 	// GoFile
 	if strings.Contains(host, "gofile.io") {
 		return extractGofileLink(rawURL)

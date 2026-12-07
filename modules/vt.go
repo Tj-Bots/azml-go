@@ -671,10 +671,23 @@ func vtMuxExtra(path, kind string) {
 	}
 }
 
-func vtExtractStreams(path, kind string) {
+// vtExtractStreams: the tracks of every video as their own files, the video itself goes.
+// A single file becomes a folder of its name with the tracks (its path is returned): the
+// file itself is gone, the upload takes the folder.
+func vtExtractStreams(path, kind string) string {
 	probe := ext.FFprobeBin() // before the loop: ext is a local below
+	single := ""
+	if fi, err := os.Stat(path); err == nil && !fi.IsDir() {
+		single = strings.TrimSuffix(path, filepath.Ext(path))
+		if err := os.MkdirAll(single, 0o755); err != nil {
+			return path
+		}
+	}
 	for _, video := range vtVideos(path) {
 		base, ext := strings.TrimSuffix(video, filepath.Ext(video)), filepath.Ext(video)
+		if single != "" {
+			base = filepath.Join(single, filepath.Base(base))
+		}
 		out, err := exec.Command(probe, "-v", "error", "-print_format", "json", "-show_streams", video).Output()
 		if err != nil {
 			continue
@@ -725,6 +738,14 @@ func vtExtractStreams(path, kind string) {
 			_ = os.Remove(video)
 		}
 	}
+	if single != "" {
+		if _, err := os.Stat(path); err == nil { // nothing came out: the file stays as it was
+			_ = os.Remove(single)
+			return path
+		}
+		return single
+	}
+	return path
 }
 
 func vtRemoveStreams(path, kind string) {
@@ -815,7 +836,7 @@ func runVideoTools(path string, s *VTSelection, progress ...func(done, total int
 		vtTrim(path, s.TrimStart, s.TrimEnd)
 	}
 	if s.Extract != "" {
-		vtExtractStreams(path, s.Extract)
+		path = vtExtractStreams(path, s.Extract)
 	}
 	switch s.Convert {
 	case "mp3", "m4a":

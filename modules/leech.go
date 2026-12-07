@@ -10,6 +10,7 @@ import (
 	"maps"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -3063,6 +3064,8 @@ func (m *LeechModule) sendLogStart(ctx context.Context, msg *types.MessageContex
 	src := "Telegram"
 	if config.Get().SafeMode {
 		src = "Hidden"
+	} else if ext.IsMagnet(source) { // like the Python bot: a magnet opens as a share link
+		src = fmt.Sprintf("<a href=\"%s\">Click Here</a>", telegram.EscapeHTML("https://t.me/share/url?url="+url.QueryEscape(source)))
 	} else if ext.IsURL(source) || strings.HasPrefix(source, "https://t.me/") {
 		src = fmt.Sprintf("<a href=\"%s\">Click Here</a>", telegram.EscapeHTML(source))
 	}

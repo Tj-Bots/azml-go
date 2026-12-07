@@ -507,11 +507,12 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 		"┠ <b>Caption Font :</b> <i>%s</i>\n"+
 		"┠ <b>Excluded Ext :</b> <code>%s</code>\n"+
 		"┠ <b>Screenshots :</b> <i>%s</i>\n"+
+		"┠ <b>Auto Leech :</b> <i>%s</i>\n"+
 		"<b>╰</b> <b>Sample Video :</b> <i>%s</i></blockquote>",
 		"Leech Settings",
 		nameTag, dlStr, ltype, thumbStatus, splitSize, equalSplits, mediaGroup,
 		caption, prefix, suffix, dumps, remnameAuto, remnameRegex, renameMethod,
-		autorename, autoThumb, metadata, capFontName(u.CapFont), excludedText(u.ExcludedExts), shotsText(u.Screenshots), sampleText(u.SampleSec))
+		autorename, autoThumb, metadata, capFontName(u.CapFont), excludedText(u.ExcludedExts), shotsText(u.Screenshots), onOff(u.AutoLeech), sampleText(u.SampleSec))
 
 	btn := telegram.NewButtonMaker()
 	// ✓ and green: a toggle that is on, or a value that is set (like the Python bot)
@@ -557,10 +558,45 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 		btn.IButton("Rename Method: Auto", fmt.Sprintf("userset %d rename_method", u.UserID))
 	}
 	btn.Row()
+	toggle("Auto Leech", u.AutoLeech, fmt.Sprintf("userset %d autoleech", u.UserID))
+	btn.Row()
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d main", u.UserID), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 
+	return text, btn
+}
+
+// buildAutoLeechMenu: /us → Leech → Auto Leech.
+func (m *SettingsModule) buildAutoLeechMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
+	flags := "Not Exists"
+	if u.AutoFlags != "" {
+		flags = "<code>" + telegram.EscapeHTML(u.AutoFlags) + "</code>"
+	}
+	text := "㊂ <b><u>Auto Leech Settings :</u></b>\n\n" +
+		"➲ <b>Auto Leech :</b> " + onOff(u.AutoLeech) + "\n" +
+		"➲ <b>Auto Flags :</b> " + flags + "\n" +
+		"➲ <b>Name From Caption :</b> " + onOff(u.AutoCapName) + "\n\n" +
+		"➲ <b>Description :</b> <i>Every link, magnet or file you send starts a leech by itself, without a command, " +
+		"with the Auto Flags added (e.g. <code>-vt</code>, <code>-d -ss 6</code>). In a group only your own messages. " +
+		"Name From Caption: a file sent with a caption gets the caption as its name.</i>\n\n" +
+		"<b>NOTE:</b> <i>Turn it on in one bot only, else every bot starts the same task.</i>"
+	btn := telegram.NewButtonMaker()
+	tg := func(label string, on bool, data string) {
+		if on {
+			btn.IButtonStyled("✓ "+label, data, "success")
+		} else {
+			btn.IButton(label, data)
+		}
+	}
+	tg("Auto Leech", u.AutoLeech, fmt.Sprintf("userset %d al_toggle", u.UserID))
+	tg("Auto Flags", u.AutoFlags != "", fmt.Sprintf("userset %d edit_aflags", u.UserID))
+	btn.Row()
+	tg("Name From Caption", u.AutoCapName, fmt.Sprintf("userset %d al_capname", u.UserID))
+	btn.Row()
+	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.Row()
 	return text, btn
 }
 
@@ -1025,6 +1061,29 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		_ = m.sender.AnswerCallback(ctx, queryID, fmt.Sprintf("Upload Type set to %s", st), false)
 		text, btn := m.buildLeechMenu(u, "")
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+
+	case "autoleech", "al_toggle", "al_capname", "del_aflags":
+		note := ""
+		switch action {
+		case "al_toggle":
+			u.AutoLeech = !u.AutoLeech
+			note = "Auto Leech is now " + onOff(u.AutoLeech)
+		case "al_capname":
+			u.AutoCapName = !u.AutoCapName
+			note = "Name From Caption is now " + onOff(u.AutoCapName)
+		case "del_aflags":
+			u.AutoFlags = ""
+			note = "Auto Flags deleted"
+		}
+		if action != "autoleech" {
+			go func(usr *types.UserSettings) { _ = ext.DB.SaveUser(usr) }(u)
+		}
+		text, btn := m.buildAutoLeechMenu(u)
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+		_ = m.sender.AnswerCallback(ctx, queryID, note, false)
+
+	case "edit_aflags":
+		m.showEditPrompt(ctx, peer, queryID, msgID, u, action)
 
 	case "autorename":
 		u.Autorename = !u.Autorename
@@ -1559,6 +1618,8 @@ func (m *SettingsModule) HandleSettingUpdated(ctx context.Context, peer tg.Input
 		text, btn = m.buildRegexMenu(u)
 	case "ldump":
 		text, btn = m.buildDumpMenu(u)
+	case "aflags":
+		text, btn = m.buildAutoLeechMenu(u)
 	case "lmeta", "metadata", "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
 		text, btn = m.buildMetadataMenu(u)
 		if n := ext.TakeSettingNote(u.UserID); n != "" {
@@ -1782,6 +1843,7 @@ var leechEditPrompts = map[string]editPrompt{
 	"edit_ldump":          {"ldump", "ldump", "del_ldump", "Send Leech Dump Channel ID, e.g. <code>-1001234567890</code>\n<b>NOTE:</b> Make the bot admin in the channel, else it will not accept."},
 	"edit_lexcluded":      {"lexcluded", "lexcluded", "del_lexcluded", "Send the extensions separated by space, e.g. <code>.txt .nfo .jpg</code>"},
 	"edit_lmeta":          {"lmeta", "lmeta", "del_lmeta", "Send Leech Metadata, e.g. <code>Encoded by MyChannel</code>"},
+	"edit_aflags":         {"aflags", "autoleech", "del_aflags", "Send the flags for every Auto Leech task, e.g. <code>-vt</code> or <code>-d -ss 6</code>"},
 	"edit_lmeta_all":      {"lmeta", "lmeta", "del_lmeta", "Send the Simple Metadata, e.g. <code>Encoded by MyChannel</code>"},
 	"edit_lmeta_global":   {"lmeta_global", "lmeta", "del_lmeta_global", "Send the Global Metadata, e.g. <code>title={basename}|artist=@MyChannel|comment=Encoded by @MyChannel</code>"},
 	"edit_lmeta_video":    {"lmeta_video", "lmeta", "del_lmeta_video", "Send the Video Metadata, e.g. <code>title={basename}</code>"},
@@ -1821,6 +1883,9 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 	case "lexcluded":
 		text, _ = m.buildExcludedMenu(u)
 		isSet = u.ExcludedExts != ""
+	case "aflags":
+		text, _ = m.buildAutoLeechMenu(u)
+		isSet = u.AutoFlags != ""
 	case "lmeta", "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
 		text, _ = m.buildMetadataMenu(u)
 		k := strings.TrimPrefix(strings.TrimPrefix(p.key, "lmeta"), "_")
@@ -1836,8 +1901,8 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 	}
 	btn.Row()
 	back := "leech"
-	if p.page == "lmeta" { // Metadata has its own menu (Simple / Global / ...): ◀️ goes back to it
-		back = "lmeta"
+	if p.page == "lmeta" || p.page == "autoleech" { // a menu of its own (Metadata, Auto Leech): ◀️ goes back to it
+		back = p.page
 	}
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d %s", u.UserID, back), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")

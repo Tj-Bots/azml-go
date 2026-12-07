@@ -28,6 +28,9 @@ type userPrefs struct {
 	RemnameRegex   string            `json:"remname_regex,omitempty"`
 	RenameMethod   string            `json:"rename_method,omitempty"`
 	Autorename     bool              `json:"autorename,omitempty"`
+	AutoLeech      bool              `json:"auto_leech,omitempty"`
+	AutoFlags      string            `json:"auto_flags,omitempty"`
+	AutoCapName    bool              `json:"auto_cap_name,omitempty"`
 	Caption        string            `json:"caption,omitempty"`
 	CapFont        string            `json:"cap_font,omitempty"`
 	SplitSize      int64             `json:"split_size,omitempty"`
@@ -89,6 +92,7 @@ func prefsOf(u *types.UserSettings) userPrefs {
 		MPrefix: u.MPrefix, MSuffix: u.MSuffix, MRemname: u.MRemname, RclonePath: u.RclonePath,
 		RcloneFlags: u.RcloneFlags, StopDup: u.StopDup, TokenPickle: u.TokenPickle,
 		GDriveID: u.GDriveID, IndexURL: u.IndexURL, UserTokens: u.UserTokens,
+		AutoLeech: u.AutoLeech, AutoFlags: u.AutoFlags, AutoCapName: u.AutoCapName,
 	}
 	if u.CustomThumb != "" {
 		if b := u.ThumbData; len(b) > 0 {
@@ -105,6 +109,7 @@ func applyPrefs(u *types.UserSettings, p userPrefs) {
 	u.RenameMethod, u.Autorename, u.Caption, u.CapFont = p.RenameMethod, p.Autorename, p.Caption, p.CapFont
 	u.SplitSize, u.EqualSplits, u.MediaGroup, u.AsDoc = p.SplitSize, p.EqualSplits, p.MediaGroup, p.AsDoc
 	u.DumpChatID, u.Metadata, u.FFmpegCommands = p.DumpChatID, p.Metadata, p.FFmpegCommands
+	u.AutoLeech, u.AutoFlags, u.AutoCapName = p.AutoLeech, p.AutoFlags, p.AutoCapName
 	u.AutoThumb, u.AutoThumbSet, u.BotPM, u.MirrorHost = p.AutoThumb, p.AutoThumbSet, p.BotPM, p.MirrorHost
 	u.ExcludedExts, u.MediaInfo, u.MediaInfoSet = p.ExcludedExts, p.MediaInfo, p.MediaInfoSet
 	u.MediaStore, u.MediaStoreSet, u.Screenshots, u.SampleSec = p.MediaStore, p.MediaStoreSet, p.Screenshots, p.SampleSec

@@ -792,6 +792,11 @@ func (b *BotApp) routeMessage(ctx context.Context, m *tg.Message, entities tg.En
 		}
 	}
 
+	// Auto Leech (/us): his links and files start a leech by themselves
+	if !strings.HasPrefix(text, "/") && b.autoLeech(ctx, m, entities, senderID, chatID, text) {
+		return
+	}
+
 	// 2. ONLY respond to bot commands! Ignore all normal chatting and other bots' messages completely.
 	if !telegram.BotCommands.IsAnyCommand(text, b.botUsername) {
 		return
@@ -2150,6 +2155,14 @@ func (b *BotApp) applyUserSettingValue(ctx context.Context, peer tg.InputPeerCla
 			u.Metadata["all"] = val
 		}
 		fieldName = "Leech Metadata"
+	case "aflags":
+		if strings.EqualFold(val, "clear") || strings.EqualFold(val, "none") {
+			u.AutoFlags = ""
+			val = "Cleared"
+		} else {
+			u.AutoFlags = val
+		}
+		fieldName = "Auto Flags"
 	case "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
 		k := strings.TrimPrefix(key, "lmeta_")
 		if u.Metadata == nil {

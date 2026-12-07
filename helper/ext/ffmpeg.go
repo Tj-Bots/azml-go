@@ -209,12 +209,30 @@ func EditMetadata(inputFile, outputFile string, meta map[string]string) error {
 		metaArgs = append(metaArgs, "-metadata", fmt.Sprintf("official_site=%s", site))
 	}
 
-	if audio != "" {
-		metaArgs = append(metaArgs, "-metadata:s:a", fmt.Sprintf("title=%s", audio))
-	}
-
-	if subtitle != "" {
-		metaArgs = append(metaArgs, "-metadata:s:s", fmt.Sprintf("title=%s", subtitle))
+	// the tracks keep what tells them apart (their title or language) with the value after it:
+	// "Hindi - @MyChannel", not every audio track called "@MyChannel"
+	if audio != "" || subtitle != "" {
+		for _, kind := range []string{"a", "s"} {
+			val := audio
+			if kind == "s" {
+				val = subtitle
+			}
+			if val == "" {
+				continue
+			}
+			for i, tr := range probeTrackNames(inputFile, kind) {
+				t := val
+				if tr != "" && !strings.Contains(tr, val) {
+					t = tr + " - " + val
+				} else if tr != "" {
+					t = tr
+				}
+				metaArgs = append(metaArgs, fmt.Sprintf("-metadata:s:%s:%d", kind, i), "title="+t)
+				if isMP4 { // MP4 keeps a track's name in handler_name
+					metaArgs = append(metaArgs, fmt.Sprintf("-metadata:s:%s:%d", kind, i), "handler_name="+t)
+				}
+			}
+		}
 	}
 
 	args = append(args, metaArgs...)
@@ -224,8 +242,10 @@ func EditMetadata(inputFile, outputFile string, meta map[string]string) error {
 		args = append(args,
 			"-map", "0:v:0?",
 			"-map", "0:a?",
+			"-map", "0:s?", // the subtitles (mov_text) stay too
 			"-c:v", "copy",
 			"-c:a", "copy",
+			"-c:s", "copy",
 			"-movflags", "+faststart",
 		)
 	} else {
@@ -249,6 +269,55 @@ func EditMetadata(inputFile, outputFile string, meta map[string]string) error {
 		return fmt.Errorf("ffmpeg metadata failed: %v, stderr: %s", err, stderr.String())
 	}
 	return nil
+}
+
+// probeTrackNames: for every audio ("a") or subtitle ("s") track, its title, else its language.
+func probeTrackNames(file, kind string) []string {
+	out, err := exec.Command(FFprobeBin(), "-v", "error", "-select_streams", kind, "-show_entries",
+		"stream_tags=title,language", "-of", "json", file).Output()
+	if err != nil {
+		return nil
+	}
+	var pr struct {
+		Streams []struct {
+			Tags map[string]string `json:"tags"`
+		} `json:"streams"`
+	}
+	if json.Unmarshal(out, &pr) != nil {
+		return nil
+	}
+	names := make([]string, len(pr.Streams))
+	for i, st := range pr.Streams {
+		tags := map[string]string{}
+		for k, v := range st.Tags {
+			tags[strings.ToLower(k)] = strings.TrimSpace(v)
+		}
+		if t := tags["title"]; t != "" {
+			names[i] = t
+		} else if l := tags["language"]; l != "" && l != "und" {
+			names[i] = langName(l)
+		}
+	}
+	return names
+}
+
+var trackLangs = map[string]string{
+	"en": "English", "eng": "English", "hi": "Hindi", "hin": "Hindi", "ta": "Tamil", "tam": "Tamil",
+	"te": "Telugu", "tel": "Telugu", "ml": "Malayalam", "mal": "Malayalam", "kn": "Kannada", "kan": "Kannada",
+	"bn": "Bengali", "ben": "Bengali", "mr": "Marathi", "mar": "Marathi", "ur": "Urdu", "urd": "Urdu",
+	"fa": "Persian", "fas": "Persian", "per": "Persian", "he": "Hebrew", "heb": "Hebrew", "ar": "Arabic", "ara": "Arabic",
+	"ru": "Russian", "rus": "Russian", "es": "Spanish", "spa": "Spanish", "fr": "French", "fre": "French", "fra": "French",
+	"de": "German", "ger": "German", "deu": "German", "ja": "Japanese", "jpn": "Japanese", "ko": "Korean", "kor": "Korean",
+	"zh": "Chinese", "chi": "Chinese", "zho": "Chinese", "it": "Italian", "ita": "Italian", "pt": "Portuguese", "por": "Portuguese",
+	"tr": "Turkish", "tur": "Turkish", "id": "Indonesian", "ind": "Indonesian", "th": "Thai", "tha": "Thai",
+	"vi": "Vietnamese", "vie": "Vietnamese", "pl": "Polish", "pol": "Polish", "nl": "Dutch", "dut": "Dutch", "nld": "Dutch",
+}
+
+func langName(code string) string {
+	if n, ok := trackLangs[strings.ToLower(code)]; ok {
+		return n
+	}
+	return strings.ToUpper(code)
 }
 
 func ExtractStreams(inputFile, outDir string, streamOptions []string) ([]string, error) {

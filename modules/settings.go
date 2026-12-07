@@ -390,7 +390,8 @@ func (m *SettingsModule) settingsChanged(u *types.UserSettings) bool {
 		u.Screenshots != 0 || u.SampleSec != 0 || u.MediaInfoSet || u.MediaStoreSet ||
 		len(u.Metadata) > 0 || u.DumpChatID != 0 || len(u.FFmpegCommands) > 0 || u.YtOpt != "" ||
 		u.MPrefix != "" || u.MSuffix != "" || u.MRemname != "" || u.RclonePath != "" || u.RcloneFlags != "" ||
-		u.StopDup != "" || u.DefaultUpload != "" || u.GDriveID != "" || u.IndexURL != "" || u.UserTokens
+		u.StopDup != "" || u.DefaultUpload != "" || u.GDriveID != "" || u.IndexURL != "" || u.UserTokens ||
+		u.AutoLeech || u.AutoFlags != "" || u.AutoCapName
 }
 
 func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) (string, *telegram.ButtonMaker) {
@@ -575,22 +576,17 @@ func (m *SettingsModule) buildAutoLeechMenu(u *types.UserSettings) (string, *tel
 		"➲ <b>Name From Caption :</b> <i>" + onOff(u.AutoCapName) + "</i>\n\n" +
 		"➲ <b>Description :</b> <i>Every link or file you send is leeched without a command. In a group only your own messages</i>"
 	btn := telegram.NewButtonMaker()
-	if u.AutoLeech {
-		btn.IButton("Disable Auto Leech", fmt.Sprintf("userset %d al_toggle", u.UserID))
-	} else {
-		btn.IButton("Enable Auto Leech", fmt.Sprintf("userset %d al_toggle", u.UserID))
+	toggle := func(label string, on bool, data string) { // ✓ and green when on, like the Leech page
+		if on {
+			btn.IButtonStyled("✓ "+label, data, "success")
+		} else {
+			btn.IButton(label, data)
+		}
 	}
-	if u.AutoCapName {
-		btn.IButton("Disable Caption Name", fmt.Sprintf("userset %d al_capname", u.UserID))
-	} else {
-		btn.IButton("Enable Caption Name", fmt.Sprintf("userset %d al_capname", u.UserID))
-	}
+	toggle("Auto Leech", u.AutoLeech, fmt.Sprintf("userset %d al_toggle", u.UserID))
+	toggle("Caption Name", u.AutoCapName, fmt.Sprintf("userset %d al_capname", u.UserID))
 	btn.Row()
-	if u.AutoFlags != "" {
-		btn.IButtonStyled("✓ Auto Flags", fmt.Sprintf("userset %d alflags", u.UserID), "success")
-	} else {
-		btn.IButton("Auto Flags", fmt.Sprintf("userset %d alflags", u.UserID))
-	}
+	toggle("Auto Flags", u.AutoFlags != "", fmt.Sprintf("userset %d alflags", u.UserID))
 	btn.Row()
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
@@ -807,6 +803,10 @@ func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *tele
 		}
 	}
 	btn.Row()
+	if len(u.Metadata) > 0 {
+		btn.IButtonStyled("Reset Metadata", fmt.Sprintf("userset %d lmeta_reset", u.UserID), "danger")
+		btn.Row()
+	}
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
@@ -1041,6 +1041,25 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		text, btn := m.buildRcloneMenu(u, "")
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Deleted", false)
+	case "lmeta_reset": // like Reset Setting: asks first
+		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+		btn := telegram.NewButtonMaker()
+		btn.IButtonStyled("✓", fmt.Sprintf("userset %d lmeta_reset_now y", u.UserID), "success")
+		btn.IButtonStyled("✘", fmt.Sprintf("userset %d lmeta_reset_now n", u.UserID), "danger")
+		btn.Row()
+		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.Row()
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, "Do you want to Reset Metadata ?", btn, 2)
+	case "lmeta_reset_now":
+		note := ""
+		if len(parts) >= 4 && parts[3] == "y" {
+			u.Metadata = nil
+			go func(usr *types.UserSettings) { _ = ext.DB.SaveUser(usr) }(u)
+			note = "Metadata reset to default!"
+		}
+		_ = m.sender.AnswerCallback(ctx, queryID, note, note != "")
+		text, btn := m.buildMetadataMenu(u)
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 	case "reset_all":
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
 		btn := telegram.NewButtonMaker()
@@ -1084,6 +1103,7 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		u.YtOpt = ""
 		u.MPrefix, u.MSuffix, u.MRemname, u.RclonePath, u.RcloneFlags, u.StopDup, u.DefaultUpload = "", "", "", "", "", "", ""
 		u.GDriveID, u.IndexURL, u.UserTokens = "", "", false
+		u.AutoLeech, u.AutoFlags, u.AutoCapName = false, "", false
 		if u.CustomThumb != "" {
 			_ = os.Remove(u.CustomThumb)
 			u.CustomThumb = ""

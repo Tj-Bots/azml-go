@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"azml-go/config"
 	"azml-go/helper/ext"
 	"azml-go/helper/telegram"
 	"azml-go/types"
@@ -217,9 +218,9 @@ func shareMagnetLink(magnet string) string {
 
 const searchPerPage = 25
 
-// searchPage: one Telegraph page of results (from = the number of its first result); next = the
-// link of the next page ("" on the last one).
-func searchPage(q string, res []torResult, from, page, pages int, next string) string {
+// searchPage: one Telegraph page of results (from = the number of its first result); prev / next =
+// the links of the pages around it ("" when there is none).
+func searchPage(q string, res []torResult, from, page, pages int, prev, next string) string {
 	title := "🔍 Results for: " + q
 	if pages > 1 {
 		title += fmt.Sprintf(" (Page %d/%d)", page, pages)
@@ -240,32 +241,73 @@ func searchPage(q string, res []torResult, from, page, pages int, next string) s
 				tgLink(shareMagnetLink(searchMagnet(r.Hash, r.Name)), "📤 Share Magnet")}},
 		)
 	}
-	if next != "" {
-		nodes = append(nodes, tgNode{Tag: "hr"}, tgNode{Tag: "p", Children: []interface{}{
-			tgNode{Tag: "b", Children: []interface{}{tgLink(next, fmt.Sprintf("Next Page (%d/%d) ➡️", page+1, pages))}}}})
+	if pages > 1 { // like the userbot / the Python bot: ⬅️ Previous | Page 2/4 | Next ➡️
+		nav := []interface{}{}
+		if prev != "" {
+			nav = append(nav, tgLink(prev, "⬅️ Previous"), " | ")
+		}
+		nav = append(nav, fmt.Sprintf("Page %d/%d", page, pages))
+		if next != "" {
+			nav = append(nav, " | ", tgLink(next, "Next ➡️"))
+		}
+		nodes = append(nodes, tgNode{Tag: "hr"}, tgNode{Tag: "p", Children: []interface{}{tgNode{Tag: "b", Children: nav}}})
 	}
 	b, _ := json.Marshal(nodes)
 	return string(b)
 }
 
-// searchPages: the results on Telegraph, searchPerPage on a page; the last page is made first, so
-// every page links to the next one.
-func searchPages(q string, res []torResult) ([]string, error) {
+// searchPages: the results on Telegraph, searchPerPage on a page, every page with ⬅️ Previous /
+// Next ➡️. The pages are made last to first (each knows its next one), then edited for Previous.
+// The link of the first page.
+func searchPages(q string, res []torResult) (string, error) {
 	pages := (len(res) + searchPerPage - 1) / searchPerPage
 	links := make([]string, pages)
-	next := ""
-	for p := pages - 1; p >= 0; p-- {
+	part := func(p int) []torResult {
 		end := (p + 1) * searchPerPage
 		if end > len(res) {
 			end = len(res)
 		}
-		link, err := createTelegraphPage("Results for: "+q, searchPage(q, res[p*searchPerPage:end], p*searchPerPage+1, p+1, pages, next))
+		return res[p*searchPerPage : end]
+	}
+	title := "Results for: " + q
+	next := ""
+	for p := pages - 1; p >= 0; p-- {
+		link, err := createTelegraphPage(title, searchPage(q, part(p), p*searchPerPage+1, p+1, pages, "", next))
 		if err != nil {
-			return nil, err
+			return "", err
 		}
 		links[p], next = link, link
 	}
-	return links, nil
+	for p := 1; p < pages; p++ {
+		n := ""
+		if p+1 < pages {
+			n = links[p+1]
+		}
+		_ = editTelegraphPage(links[p], title, searchPage(q, part(p), p*searchPerPage+1, p+1, pages, links[p-1], n))
+	}
+	return links[0], nil
+}
+
+// editTelegraphPage: new content for a page of the bot's Telegraph account.
+func editTelegraphPage(link, title, content string) error {
+	token, err := getTelegraphToken()
+	if err != nil {
+		return err
+	}
+	path := link[strings.LastIndex(link, "/")+1:]
+	form := url.Values{}
+	form.Set("access_token", token)
+	form.Set("path", path)
+	form.Set("title", title)
+	if cfg := config.Get(); cfg.AuthorName != "" {
+		form.Set("author_name", cfg.AuthorName)
+		if cfg.AuthorURL != "" {
+			form.Set("author_url", cfg.AuthorURL)
+		}
+	}
+	form.Set("content", content)
+	_, _, err = telegraphCall("editPage/"+path, form)
+	return err
 }
 
 func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
@@ -301,7 +343,7 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 				src = append(src, fmt.Sprintf("%s %d", s, count[s]))
 			}
 		}
-		links, err := searchPages(q, res)
+		link, err := searchPages(q, res)
 		if err != nil {
 			_ = m.sender.EditMessage(bg, peer, waitID, "× <b>Search:</b> the results page was not created: <code>"+telegram.EscapeHTML(err.Error())+"</code>", telegram.CloseMarkup(msg.UserID))
 			return
@@ -311,14 +353,8 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 			fmt.Sprintf("┠ <b>Results :</b> %d\n", len(res)) +
 			"<b>╰</b> <b>Sources :</b> " + strings.Join(src, " | ") + "</blockquote>"
 		btn := telegram.NewButtonMaker()
-		if len(links) == 1 {
-			btn.UButtonStyled("🔍 View Results", links[0], "primary")
-		} else {
-			for i, l := range links {
-				btn.UButtonStyled(fmt.Sprintf("🔍 Page %d", i+1), l, "primary")
-			}
-		}
+		btn.UButtonStyled("🔍 View Results", link, "primary")
 		btn.Row()
-		_ = m.sender.EditMessageWithButtons(bg, peer, waitID, text, btn, 2)
+		_ = m.sender.EditMessageWithButtons(bg, peer, waitID, text, btn, 1)
 	}()
 }

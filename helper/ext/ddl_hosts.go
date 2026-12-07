@@ -89,26 +89,14 @@ func redirectTo(link, referer string) string {
 	return loc
 }
 
-// extractGDFlix: the "Instant DL" button, which leads to a Google download link, else FAST CLOUD
+// extractGDFlix: FAST CLOUD (supports parts), else the "Instant DL" button (a Google download link)
 func extractGDFlix(link string) (string, error) {
 	resp, page, err := hostGet(link, "", true)
 	if err != nil {
 		return "", err
 	}
 	base := resp.Request.URL.String()
-	for _, l := range pageLinks(page, base) {
-		if !strings.Contains(l, "instadl") && !strings.Contains(l, "busycdn") {
-			continue
-		}
-		loc := redirectTo(l, base)
-		if g := queryParam(loc, "url"); strings.HasPrefix(g, "http") {
-			return g, nil
-		}
-		if loc != "" && !strings.Contains(loc, ".pages.dev") {
-			return loc, nil
-		}
-	}
-	// FAST CLOUD: a page with a direct link (supports parts), not on every file
+	// FAST CLOUD first: a page with a direct link that supports parts (fast with aria2), not on every file
 	for _, l := range pageLinks(page, base) {
 		if !strings.Contains(l, "/cloud/") {
 			continue
@@ -125,7 +113,20 @@ func extractGDFlix(link string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("GDFlix: no free download server for this file (Instant DL / Fast Cloud)")
+	// Instant DL: a Google link, one connection only
+	for _, l := range pageLinks(page, base) {
+		if !strings.Contains(l, "instadl") && !strings.Contains(l, "busycdn") {
+			continue
+		}
+		loc := redirectTo(l, base)
+		if g := queryParam(loc, "url"); strings.HasPrefix(g, "http") {
+			return g, nil
+		}
+		if loc != "" && !strings.Contains(loc, ".pages.dev") {
+			return loc, nil
+		}
+	}
+	return "", fmt.Errorf("GDFlix: no free download server for this file (Fast Cloud / Instant DL)")
 }
 
 // extractHubCloud: the FSL Server (Cloudflare R2, fast, supports parts), else the Google server

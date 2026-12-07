@@ -1835,7 +1835,11 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 		btn.IButton("↻ Delete", fmt.Sprintf("userset %d %s", u.UserID, p.del))
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	back := "leech"
+	if p.page == "lmeta" { // Metadata has its own menu (Simple / Global / ...): ◀️ goes back to it
+		back = "lmeta"
+	}
+	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d %s", u.UserID, back), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n"+p.ask+"\n<b>Timeout:</b> 60 sec", btn, 2)

@@ -8,7 +8,6 @@ import (
 
 	"github.com/gotd/td/tg"
 
-	"azml-go/helper/ext"
 	"azml-go/helper/telegram"
 )
 
@@ -151,43 +150,4 @@ func hasFileExt(name string) bool {
 		}
 	}
 	return letter
-}
-
-// searchStart: "/start tor_<token>_<n>", the "Leech with Bot" link of a /search page. The leech
-// starts in the chat of the search (as if he sent /leech <magnet> there, answering the /search),
-// so it works in a group of a bot that does not work in PM too.
-func (b *BotApp) searchStart(ctx context.Context, m *tg.Message, entities tg.Entities, peer tg.InputPeerClass, senderID int64, text string) bool {
-	r := ext.SearchStart(text)
-	if !r.Found {
-		return false
-	}
-	if r.Expired {
-		_, _ = b.sender.SendMessage(ctx, peer, "× <b>This search has expired.</b> Search again.", m.ID, nil)
-		return true
-	}
-	mm := *m
-	mm.Message = "/" + telegram.BotCommands.Leech[0] + " " + r.Magnet
-	mm.Media = nil
-	mm.ReplyTo = nil
-	if r.ChatID != 0 {
-		mm.ID = r.MsgID           // it answers the /search
-		if r.ChatID != senderID { // a search in a group: the leech goes there
-			mm.PeerID = peerOfChatID(r.ChatID)
-			mm.FromID = &tg.PeerUser{UserID: senderID}
-			_, _ = b.sender.SendMessage(ctx, peer, "✓ <b>Leech started</b> in the chat of your search.", m.ID, nil)
-		}
-	}
-	go b.routeMessage(context.WithoutCancel(ctx), &mm, entities)
-	return true
-}
-
-func peerOfChatID(id int64) tg.PeerClass {
-	switch {
-	case id > 0:
-		return &tg.PeerUser{UserID: id}
-	case id <= -1000000000000:
-		return &tg.PeerChannel{ChannelID: -id - 1000000000000}
-	default:
-		return &tg.PeerChat{ChatID: -id}
-	}
 }

@@ -15,7 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"azml-go/config"
 	"azml-go/helper/ext"
 	"azml-go/helper/telegram"
 	"azml-go/types"
@@ -23,9 +22,8 @@ import (
 	"github.com/gotd/td/tg"
 )
 
-// SearchModule: /search — torrents of PirateBay, Nyaa and LimeTorrents on a Telegraph page; every
-// result has a "Leech with Bot" link (t.me/bot?start=tor_<token>_<n>) that starts the leech in the
-// chat of the search (the group too), as if its user sent /leech there.
+// SearchModule: /search — torrents of PirateBay, Nyaa and LimeTorrents on Telegraph pages, each
+// result with a "Share Magnet" link (like the userbot). Only a search: torrents may be disabled.
 type SearchModule struct {
 	sender  *telegram.MessageSender
 	userMap *types.SafeUserMap
@@ -197,29 +195,77 @@ func tgLink(href, text string) tgNode {
 	return tgNode{Tag: "a", Attrs: map[string]string{"href": href}, Children: []interface{}{text}}
 }
 
-func searchPage(q string, res []torResult, bot, token string) string {
-	nodes := []interface{}{tgNode{Tag: "h4", Children: []interface{}{"🔍 Results for: " + q}}, tgNode{Tag: "hr"}}
+// searchMagnet: the magnet of a result, with its name and public trackers.
+func searchMagnet(hash, name string) string {
+	m := "magnet:?xt=urn:btih:" + hash
+	if name != "" {
+		m += "&dn=" + url.QueryEscape(name)
+	}
+	for _, tr := range []string{
+		"udp://tracker.opentrackr.org:1337/announce", "udp://open.stealth.si:80/announce",
+		"udp://tracker.torrent.eu.org:451/announce", "udp://exodus.desync.com:6969/announce",
+	} {
+		m += "&tr=" + url.QueryEscape(tr)
+	}
+	return m
+}
+
+// shareMagnetLink: Telegram's share of the magnet in ``` (a code block), like the userbot.
+func shareMagnetLink(magnet string) string {
+	return "https://t.me/share/url?url=" + url.QueryEscape("```"+magnet+"```")
+}
+
+const searchPerPage = 25
+
+// searchPage: one Telegraph page of results (from = the number of its first result); next = the
+// link of the next page ("" on the last one).
+func searchPage(q string, res []torResult, from, page, pages int, next string) string {
+	title := "🔍 Results for: " + q
+	if pages > 1 {
+		title += fmt.Sprintf(" (Page %d/%d)", page, pages)
+	}
+	nodes := []interface{}{tgNode{Tag: "h4", Children: []interface{}{title}}, tgNode{Tag: "hr"}}
 	for i, r := range res {
 		name := r.Name
 		if len([]rune(name)) > 120 {
 			name = string([]rune(name)[:120]) + "..."
 		}
-		links := []interface{}{}
-		if bot != "" {
-			links = append(links, tgLink(ext.SearchStartLink(bot, token, i), "⬇️ Leech with Bot"), " | ")
-		}
-		links = append(links, tgLink("https://t.me/share/url?url="+url.QueryEscape(ext.SearchMagnet(r.Hash, r.Name)), "📤 Share Magnet"))
 		nodes = append(nodes,
 			tgNode{Tag: "p", Children: []interface{}{tgNode{Tag: "b", Children: []interface{}{
-				fmt.Sprintf("%d. ", i+1), tgLink(r.InfoURL, name)}}}},
-			tgNode{Tag: "blockquote", Children: append([]interface{}{
+				fmt.Sprintf("%d. ", from+i), tgLink(r.InfoURL, name)}}}},
+			tgNode{Tag: "blockquote", Children: []interface{}{
 				"📦 Size: " + r.Size, tgNode{Tag: "br"},
 				fmt.Sprintf("🟢 Seeds: %d | 🔴 Leech: %d", r.Seeders, r.Leechers), tgNode{Tag: "br"},
-				"🌐 Source: " + r.Source, tgNode{Tag: "br"}}, links...)},
+				"🌐 Source: " + r.Source, tgNode{Tag: "br"},
+				tgLink(shareMagnetLink(searchMagnet(r.Hash, r.Name)), "📤 Share Magnet")}},
 		)
+	}
+	if next != "" {
+		nodes = append(nodes, tgNode{Tag: "hr"}, tgNode{Tag: "p", Children: []interface{}{
+			tgNode{Tag: "b", Children: []interface{}{tgLink(next, fmt.Sprintf("Next Page (%d/%d) ➡️", page+1, pages))}}}})
 	}
 	b, _ := json.Marshal(nodes)
 	return string(b)
+}
+
+// searchPages: the results on Telegraph, searchPerPage on a page; the last page is made first, so
+// every page links to the next one.
+func searchPages(q string, res []torResult) ([]string, error) {
+	pages := (len(res) + searchPerPage - 1) / searchPerPage
+	links := make([]string, pages)
+	next := ""
+	for p := pages - 1; p >= 0; p-- {
+		end := (p + 1) * searchPerPage
+		if end > len(res) {
+			end = len(res)
+		}
+		link, err := createTelegraphPage("Results for: "+q, searchPage(q, res[p*searchPerPage:end], p*searchPerPage+1, p+1, pages, next))
+		if err != nil {
+			return nil, err
+		}
+		links[p], next = link, link
+	}
+	return links, nil
 }
 
 func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
@@ -234,11 +280,6 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 		_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("Send <code>/%s name</code> to search torrents.", telegram.BotCommands.Search[0]), msg.MessageID, nil)
 		return
 	}
-	cfg := config.Get()
-	if cfg.DisableTorrents && !ext.TorBoxFor("torrents", msg.UserID, telegram.IsSudo(msg.UserID, m.userMap) || telegram.IsOwner(msg.UserID), telegram.IsPremium(msg.UserID, m.userMap)) {
-		_, _ = m.sender.SendMessage(ctx, peer, torrentsDisabledMsg, msg.MessageID, nil)
-		return
-	}
 	waitID, _ := m.sender.SendMessage(ctx, peer, "<i>Searching for <code>"+telegram.EscapeHTML(q)+"</code>...</i>", msg.MessageID, nil)
 	go func() {
 		bg := context.Background()
@@ -246,6 +287,9 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 		if len(res) == 0 {
 			_ = m.sender.EditMessage(bg, peer, waitID, "× <b>No results found for:</b> <code>"+telegram.EscapeHTML(q)+"</code>", telegram.CloseMarkup(msg.UserID))
 			return
+		}
+		if len(res) > 100 {
+			res = res[:100]
 		}
 		count := map[string]int{}
 		for _, r := range res {
@@ -257,22 +301,7 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 				src = append(src, fmt.Sprintf("%s %d", s, count[s]))
 			}
 		}
-		if len(res) > 80 {
-			res = res[:80]
-		}
-		bot := strings.TrimPrefix(telegram.CurrentBotUsername, "@")
-		hits := make([]ext.SearchHit, len(res))
-		for i, r := range res {
-			hits[i] = ext.SearchHit{Hash: r.Hash, Name: r.Name}
-		}
-		token := ext.NewSearchSession(msg.ChatID, msg.MessageID, hits)
-		var link string
-		var err error
-		for n := len(res); n > 0; n /= 2 { // too big for one Telegraph page: fewer results
-			if link, err = createTelegraphPage("Results for: "+q, searchPage(q, res[:n], bot, token)); err == nil {
-				break
-			}
-		}
+		links, err := searchPages(q, res)
 		if err != nil {
 			_ = m.sender.EditMessage(bg, peer, waitID, "× <b>Search:</b> the results page was not created: <code>"+telegram.EscapeHTML(err.Error())+"</code>", telegram.CloseMarkup(msg.UserID))
 			return
@@ -280,11 +309,16 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 		text := "㊂ <b><u>Torrent Search :</u></b>\n\n" +
 			"<blockquote><b>╭</b> <b>Query :</b> <code>" + telegram.EscapeHTML(q) + "</code>\n" +
 			fmt.Sprintf("┠ <b>Results :</b> %d\n", len(res)) +
-			"<b>╰</b> <b>Sources :</b> " + strings.Join(src, " | ") + "</blockquote>\n\n" +
-			"<i>⬇️ Leech with Bot on the page starts the leech here.</i>"
+			"<b>╰</b> <b>Sources :</b> " + strings.Join(src, " | ") + "</blockquote>"
 		btn := telegram.NewButtonMaker()
-		btn.UButtonStyled("🔍 View Results", link, "primary")
+		if len(links) == 1 {
+			btn.UButtonStyled("🔍 View Results", links[0], "primary")
+		} else {
+			for i, l := range links {
+				btn.UButtonStyled(fmt.Sprintf("🔍 Page %d", i+1), l, "primary")
+			}
+		}
 		btn.Row()
-		_ = m.sender.EditMessageWithButtons(bg, peer, waitID, text, btn, 1)
+		_ = m.sender.EditMessageWithButtons(bg, peer, waitID, text, btn, 2)
 	}()
 }

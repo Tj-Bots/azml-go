@@ -119,7 +119,7 @@ func helpPage(page string) string {
 		return "⌬ <b><i>Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs Cᴏᴍᴍᴀɴᴅs!</i></b>\n\n<blockquote>" +
 			"<b>Extras:</b>\n" +
 			"<b>╭</b> " + c("speedtest", "sp") + ": Check the speed of the server.\n" +
-			"┠ " + c("search", "ts") + " [name]: Search torrents; leech a result from the page.\n" +
+			"┠ " + c("search", "ts") + " [name]: Search torrents (PirateBay, Nyaa, LimeTorrents) with their magnets.\n" +
 			"<b>╰</b> " + c("mediainfo", "mi") + " [url/media]: MediaInfo of a file or a download link.\n\n" +
 			"<b>Movie/TV Shows Search:</b>\n" +
 			"<b>╭</b> " + c("p", "poster") + " [name]: Posters & backdrops of a movie / show (or reply to a file).\n" +

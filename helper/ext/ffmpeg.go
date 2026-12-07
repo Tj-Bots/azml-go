@@ -227,10 +227,11 @@ func EditMetadata(inputFile, outputFile string, meta map[string]string) error {
 				} else if tr != "" {
 					t = tr
 				}
-				metaArgs = append(metaArgs, fmt.Sprintf("-metadata:s:%s:%d", kind, i), "title="+t)
-				if isMP4 { // MP4 keeps a track's name in handler_name
-					metaArgs = append(metaArgs, fmt.Sprintf("-metadata:s:%s:%d", kind, i), "handler_name="+t)
+				key := "title"
+				if isMP4 { // MP4 keeps a track's name in handler_name (both shows "X / X")
+					key = "handler_name"
 				}
+				metaArgs = append(metaArgs, fmt.Sprintf("-metadata:s:%s:%d", kind, i), key+"="+t)
 			}
 		}
 	}

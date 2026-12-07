@@ -89,7 +89,7 @@ func redirectTo(link, referer string) string {
 	return loc
 }
 
-// extractGDFlix: the "Instant DL" button, which leads to a Google download link
+// extractGDFlix: the "Instant DL" button, which leads to a Google download link, else FAST CLOUD
 func extractGDFlix(link string) (string, error) {
 	resp, page, err := hostGet(link, "", true)
 	if err != nil {
@@ -108,7 +108,24 @@ func extractGDFlix(link string) (string, error) {
 			return loc, nil
 		}
 	}
-	return "", fmt.Errorf("GDFlix: no Instant DL link for this file")
+	// FAST CLOUD: a page with a direct link (supports parts), not on every file
+	for _, l := range pageLinks(page, base) {
+		if !strings.Contains(l, "/cloud/") {
+			continue
+		}
+		cresp, cpage, err := hostGet(l, base, true)
+		if err != nil {
+			continue
+		}
+		cbase := cresp.Request.URL.String()
+		for _, d := range pageLinks(cpage, cbase) {
+			if u, err := url.Parse(d); err == nil && u.Host != "" && u.Host != cresp.Request.URL.Host &&
+				strings.Contains(u.RawQuery, "bytes=") {
+				return d, nil
+			}
+		}
+	}
+	return "", fmt.Errorf("GDFlix: no free download server for this file (Instant DL / Fast Cloud)")
 }
 
 // extractHubCloud: the FSL Server (Cloudflare R2, fast, supports parts), else the Google server

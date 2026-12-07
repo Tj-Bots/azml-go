@@ -312,6 +312,8 @@ func main() {
 		imdbMod.HandleImdb,
 		animeMod.HandleAnime,
 	)
+	searchMod := modules.NewSearchModule(sender, userMap)
+	app.SetQueueSearchHandlers(cancelMod.HandleForceStart, searchMod.HandleSearch)
 	app.SetSelectHandlers(
 		func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64) {
 			modules.HandleMegaSelectCallback(ctx, app.GetRawAPI(), sender, peer, queryID, msgID, data, fromUID)

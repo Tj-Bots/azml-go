@@ -43,6 +43,8 @@ type Commands struct {
 	Imdb        []string
 	Anime       []string
 	AutoRename  []string
+	ForceStart  []string
+	Search      []string
 }
 
 var BotCommands Commands
@@ -214,6 +216,14 @@ func InitCommands() {
 		MediaInfo: []string{
 			"mediainfo" + suffix,
 			"mi" + suffix,
+		},
+		ForceStart: []string{
+			"forcestart" + suffix,
+			"fs" + suffix,
+		},
+		Search: []string{
+			"search" + suffix,
+			"ts" + suffix,
 		},
 		Broadcast: []string{
 			"broadcast" + suffix,

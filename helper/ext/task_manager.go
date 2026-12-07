@@ -815,6 +815,26 @@ func ReleaseUpload(uid string) {
 	StartFromQueued()
 }
 
+// ForceStart: a task waiting in a queue starts now, over the queue limits (like WZML-X /forcestart).
+// false when it does not wait.
+func ForceStart(uid string) bool {
+	queueLock.Lock()
+	defer queueLock.Unlock()
+	if ch, ok := queuedDL[uid]; ok {
+		delete(queuedDL, uid)
+		nonQueuedDL[uid] = struct{}{}
+		close(ch)
+		return true
+	}
+	if ch, ok := queuedUP[uid]; ok {
+		delete(queuedUP, uid)
+		nonQueuedUP[uid] = struct{}{}
+		close(ch)
+		return true
+	}
+	return false
+}
+
 // ReleaseFromQueue releases a task if it was in either queue.
 func ReleaseFromQueue(uid string) {
 	queueLock.Lock()

@@ -98,6 +98,7 @@ func helpPage(page string) string {
 			"<b>╰</b> " + c("ytdlzip", "yz") + ": The same, zipped.\n\n" +
 			"<b>Cancel Tasks:</b>\n" +
 			"<b>╭</b> " + c("cancel", "c") + ": Cancel a task by its gid or reply.\n" +
+			"┠ " + c("forcestart", "fs") + ": Start a queued task now, by its gid or reply.\n" +
 			"<b>╰</b> " + c("cancelall", "ca") + ": Cancel all your tasks.</blockquote>"
 	case "users":
 		return "⌬ <b><i>Usᴇʀs Cᴏᴍᴍᴀɴᴅs!</i></b>\n\n<blockquote>" +
@@ -118,6 +119,7 @@ func helpPage(page string) string {
 		return "⌬ <b><i>Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs Cᴏᴍᴍᴀɴᴅs!</i></b>\n\n<blockquote>" +
 			"<b>Extras:</b>\n" +
 			"<b>╭</b> " + c("speedtest", "sp") + ": Check the speed of the server.\n" +
+			"┠ " + c("search", "ts") + " [name]: Search torrents; leech a result from the page.\n" +
 			"<b>╰</b> " + c("mediainfo", "mi") + " [url/media]: MediaInfo of a file or a download link.\n\n" +
 			"<b>Movie/TV Shows Search:</b>\n" +
 			"<b>╭</b> " + c("p", "poster") + " [name]: Posters & backdrops of a movie / show (or reply to a file).\n" +

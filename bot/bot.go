@@ -102,6 +102,8 @@ type BotApp struct {
 	restartHandler        func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	speedtestHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	mediaInfoHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
+	forceStartHandler     func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
+	searchHandler         func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	broadcastHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	imdbHandler           func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	animeHandler          func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
@@ -545,6 +547,10 @@ func (b *BotApp) SetExtraHandlers(speed, mi, bc, imdb, anime func(ctx context.Co
 	b.imdbHandler = imdb
 	b.animeHandler = anime
 }
+func (b *BotApp) SetQueueSearchHandlers(fs, search func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)) {
+	b.forceStartHandler = fs
+	b.searchHandler = search
+}
 func (b *BotApp) SetSelectHandlers(mega, gd func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64)) {
 	b.megaSelectCbHandler = mega
 	b.gdSelectCbHandler = gd
@@ -667,6 +673,10 @@ func (b *BotApp) routeMessage(ctx context.Context, m *tg.Message, entities tg.En
 	}
 
 	text := strings.TrimSpace(m.Message)
+	// the "Leech with Bot" link of /search: "/start tor_<hash>" is a leech of its magnet
+	if magnet := ext.SearchStartMagnet(text); magnet != "" {
+		text = "/" + telegram.BotCommands.Leech[0] + " " + magnet
+	}
 
 	// Automatically record user has started/interacted in PM
 	if chatID == senderID {
@@ -1033,6 +1043,14 @@ func (b *BotApp) routeMessage(ctx context.Context, m *tg.Message, entities tg.En
 	case telegram.MatchCommand(text, telegram.BotCommands.Speedtest, b.botUsername):
 		if b.speedtestHandler != nil {
 			b.speedtestHandler(ctx, peer, msgCtx)
+		}
+	case telegram.MatchCommand(text, telegram.BotCommands.ForceStart, b.botUsername):
+		if b.forceStartHandler != nil {
+			b.forceStartHandler(ctx, peer, msgCtx)
+		}
+	case telegram.MatchCommand(text, telegram.BotCommands.Search, b.botUsername):
+		if b.searchHandler != nil {
+			b.searchHandler(ctx, peer, msgCtx)
 		}
 	case telegram.MatchCommand(text, telegram.BotCommands.MediaInfo, b.botUsername):
 		if b.mediaInfoHandler != nil {
@@ -1450,6 +1468,14 @@ func (b *BotApp) registerBotCommands(ctx context.Context) {
 
 	if len(bc.Speedtest) > 1 {
 		addCmd(bc.Speedtest[0], fmt.Sprintf("or /%s Check Server Up & Down Speed & Details", bc.Speedtest[1]))
+	}
+
+	if len(bc.Search) > 1 {
+		addCmd(bc.Search[0], fmt.Sprintf("or /%s Search torrents (PirateBay, Nyaa, LimeTorrents)", bc.Search[1]))
+	}
+
+	if len(bc.ForceStart) > 1 {
+		addCmd(bc.ForceStart[0], fmt.Sprintf("or /%s Start a queued task now", bc.ForceStart[1]))
 	}
 
 	if len(bc.MediaInfo) > 1 {

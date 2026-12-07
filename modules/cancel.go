@@ -101,6 +101,43 @@ func (m *CancelModule) HandleCancel(ctx context.Context, peer tg.InputPeerClass,
 	}()
 }
 
+// HandleForceStart: /fs gid (or a reply to the task): a queued task starts now. Owner, sudo or its user.
+func (m *CancelModule) HandleForceStart(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
+	gid := ""
+	if f := strings.Fields(msg.Text); len(f) > 1 {
+		gid = f[1]
+	}
+	if gid == "" && msg.IsReply {
+		for _, t := range m.taskMgr.GetAllTasks() {
+			if t.MessageID() == msg.ReplyToID || (msg.ReplyText != "" && strings.Contains(msg.ReplyText, t.GID())) {
+				gid = t.GID()
+				break
+			}
+		}
+	}
+	if gid == "" {
+		m.replyAndVanish(peer, msg, fmt.Sprintf("Reply to an active Command message or send <code>/%s GID</code> to force start it!", telegram.BotCommands.ForceStart[0]))
+		return
+	}
+	task := m.taskMgr.GetTask(gid)
+	if task == nil {
+		m.replyAndVanish(peer, msg, fmt.Sprintf("GID: <code>%s</code> Not Found.", telegram.EscapeHTML(gid)))
+		return
+	}
+	if !telegram.IsOwner(msg.UserID) && !telegram.IsSudo(msg.UserID, m.userMap) && task.UserID() != msg.UserID {
+		m.replyAndVanish(peer, msg, "This task is not for you!")
+		return
+	}
+	if !ext.ForceStart(task.GID()) {
+		m.replyAndVanish(peer, msg, "This task is not in the queue!")
+		return
+	}
+	m.replyAndVanish(peer, msg, "✓ <b>Task has been force started!</b>")
+	if m.statusMod != nil {
+		go m.statusMod.UpdateAllMessages(context.Background(), true)
+	}
+}
+
 func (m *CancelModule) HandleCancelAll(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
 	if !telegram.IsOwner(msg.UserID) && !telegram.IsSudo(msg.UserID, m.userMap) {
 		m.replyAndVanish(peer, msg, "This command is only for Sudo/Owner!")

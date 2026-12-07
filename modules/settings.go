@@ -484,10 +484,7 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 		autoThumb = "Enabled"
 	}
 
-	metadata := "Not Exists"
-	if u.Metadata != nil && u.Metadata["all"] != "" {
-		metadata = telegram.EscapeHTML(u.Metadata["all"])
-	}
+	metadata := metaSummary(u)
 
 	// Exact AZML text format with small caps header
 	text := fmt.Sprintf("㊂ <b><u>%s for %s</u></b>\n\n"+
@@ -542,7 +539,7 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 	toggle("Regex Remname", u.RemnameRegex != "", fmt.Sprintf("userset %d lremname_regex", u.UserID))
 	btn.Row()
 	toggle("Dump", u.DumpChatID != 0, fmt.Sprintf("userset %d ldump", u.UserID))
-	toggle("Metadata", len(u.Metadata) > 0, fmt.Sprintf("userset %d lmeta", u.UserID))
+	toggle("Metadata", metaSummary(u) != "Not Exists", fmt.Sprintf("userset %d lmeta", u.UserID))
 	btn.Row()
 	toggle("AutoRename", u.Autorename, fmt.Sprintf("userset %d autorename", u.UserID))
 	toggle("Auto Thumbnail", u.AutoThumbOn(config.Get().AutoThumbnail), fmt.Sprintf("userset %d auto_thumb", u.UserID))
@@ -719,19 +716,64 @@ func (m *SettingsModule) buildDumpMenu(u *types.UserSettings) (string, *telegram
 	return text, btn
 }
 
-func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
-	metaAll := "Not Exists"
-	if u.Metadata != nil && u.Metadata["all"] != "" {
-		metaAll = telegram.EscapeHTML(u.Metadata["all"])
-	}
+// metaKindNames: the per-kind metadata of /us (WZML-X style), in the order of the page.
+var metaKindNames = [][2]string{{"global", "Global"}, {"video", "Video"}, {"audio", "Audio"}, {"subtitle", "Subtitle"}}
 
-	text := fmt.Sprintf("㊂ <b><u>Metadata Settings :</u></b>\n\n"+
-		"➲ <b>Leech Filename Metadata :</b> %s\n\n"+
-		"➲ <b>Description :</b> <i>Your Channel Name that will be used while editing metadata of the Video File</i>",
-		metaAll)
+// metaSummary: the Leech Metadata line of the leech page.
+func metaSummary(u *types.UserSettings) string {
+	var set []string
+	for _, k := range metaKindNames {
+		if strings.TrimSpace(u.Metadata[k[0]]) != "" {
+			set = append(set, k[1])
+		}
+	}
+	if len(set) > 0 {
+		return strings.Join(set, ", ")
+	}
+	if u.Metadata["all"] != "" {
+		return telegram.EscapeHTML(u.Metadata["all"])
+	}
+	return "Not Exists"
+}
+
+func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
+	val := func(k string) string {
+		if v := strings.TrimSpace(u.Metadata[k]); v != "" {
+			return "<code>" + telegram.EscapeHTML(v) + "</code>"
+		}
+		return "Not Exists"
+	}
+	text := "㊂ <b><u>Metadata Settings :</u></b>\n\n" +
+		"➲ <b>Simple Metadata :</b> " + val("all") + "\n" +
+		"➲ <b>Global Metadata :</b> " + val("global") + "\n" +
+		"➲ <b>Video Metadata :</b> " + val("video") + "\n" +
+		"➲ <b>Audio Metadata :</b> " + val("audio") + "\n" +
+		"➲ <b>Subtitle Metadata :</b> " + val("subtitle") + "\n\n" +
+		"➲ <b>Description :</b> <i>Simple is one value (your channel name) for every field and track. " +
+		"Global / Video / Audio / Subtitle are set as <code>key=value|key=value</code>, each for its own part of the file, " +
+		"and when one of them is set Simple is not used.</i>\n\n" +
+		"<b>Variables :</b> <code>{filename}</code> <code>{basename}</code> <code>{extension}</code> <code>{year}</code> " +
+		"<code>{audiolang}</code> <code>{sublang}</code>\n" +
+		"<i>In Audio / Subtitle, <code>{audiolang}</code> / <code>{sublang}</code> is the language of each track.</i>"
 
 	btn := telegram.NewButtonMaker()
-	stdMenuButtons(btn, u.UserID, "Metadata", "edit_lmeta", "del_lmeta", u.Metadata != nil && u.Metadata["all"] != "")
+	mb := func(label, key string) {
+		if strings.TrimSpace(u.Metadata[key]) != "" {
+			btn.IButtonStyled("✓ "+label, fmt.Sprintf("userset %d edit_lmeta_%s", u.UserID, key), "success")
+		} else {
+			btn.IButton(label, fmt.Sprintf("userset %d edit_lmeta_%s", u.UserID, key))
+		}
+	}
+	mb("Simple", "all")
+	mb("Global", "global")
+	btn.Row()
+	mb("Video", "video")
+	mb("Audio", "audio")
+	mb("Subtitle", "subtitle")
+	btn.Row()
+	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.Row()
 	return text, btn
 }
 
@@ -1454,12 +1496,16 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Excluded extensions deleted", false)
 
-	case "edit_lmeta":
-		m.showEditPrompt(ctx, peer, queryID, msgID, u, "edit_lmeta")
+	case "edit_lmeta", "edit_lmeta_all", "edit_lmeta_global", "edit_lmeta_video", "edit_lmeta_audio", "edit_lmeta_subtitle":
+		m.showEditPrompt(ctx, peer, queryID, msgID, u, action)
 
-	case "del_lmeta":
+	case "del_lmeta", "del_lmeta_all", "del_lmeta_global", "del_lmeta_video", "del_lmeta_audio", "del_lmeta_subtitle":
 		if u.Metadata != nil {
-			delete(u.Metadata, "all")
+			k := strings.TrimPrefix(strings.TrimPrefix(action, "del_lmeta"), "_")
+			if k == "" {
+				k = "all"
+			}
+			delete(u.Metadata, k)
 		}
 		_ = ext.DB.SaveUser(u)
 		text, btn := m.buildMetadataMenu(u)
@@ -1513,8 +1559,11 @@ func (m *SettingsModule) HandleSettingUpdated(ctx context.Context, peer tg.Input
 		text, btn = m.buildRegexMenu(u)
 	case "ldump":
 		text, btn = m.buildDumpMenu(u)
-	case "lmeta", "metadata":
+	case "lmeta", "metadata", "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
 		text, btn = m.buildMetadataMenu(u)
+		if n := ext.TakeSettingNote(u.UserID); n != "" {
+			text += "\n\n" + n
+		}
 	case "split_size", "edit_split":
 		text, btn = m.buildSplitSizeMenu(u)
 	case "thumb", "cthumb":
@@ -1733,6 +1782,11 @@ var leechEditPrompts = map[string]editPrompt{
 	"edit_ldump":          {"ldump", "ldump", "del_ldump", "Send Leech Dump Channel ID, e.g. <code>-1001234567890</code>\n<b>NOTE:</b> Make the bot admin in the channel, else it will not accept."},
 	"edit_lexcluded":      {"lexcluded", "lexcluded", "del_lexcluded", "Send the extensions separated by space, e.g. <code>.txt .nfo .jpg</code>"},
 	"edit_lmeta":          {"lmeta", "lmeta", "del_lmeta", "Send Leech Metadata, e.g. <code>Encoded by MyChannel</code>"},
+	"edit_lmeta_all":      {"lmeta", "lmeta", "del_lmeta", "Send the Simple Metadata, e.g. <code>Encoded by MyChannel</code>"},
+	"edit_lmeta_global":   {"lmeta_global", "lmeta", "del_lmeta_global", "Send the Global Metadata, e.g. <code>title={basename}|artist=@MyChannel|comment=Encoded by @MyChannel</code>"},
+	"edit_lmeta_video":    {"lmeta_video", "lmeta", "del_lmeta_video", "Send the Video Metadata, e.g. <code>title={basename}</code>"},
+	"edit_lmeta_audio":    {"lmeta_audio", "lmeta", "del_lmeta_audio", "Send the Audio Metadata, e.g. <code>title={audiolang} - @MyChannel</code>"},
+	"edit_lmeta_subtitle": {"lmeta_subtitle", "lmeta", "del_lmeta_subtitle", "Send the Subtitle Metadata, e.g. <code>title={sublang} - @MyChannel</code>"},
 }
 
 // showEditPrompt shows the page of the setting with the request under it and waits for the value.
@@ -1767,9 +1821,13 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 	case "lexcluded":
 		text, _ = m.buildExcludedMenu(u)
 		isSet = u.ExcludedExts != ""
-	case "lmeta":
+	case "lmeta", "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
 		text, _ = m.buildMetadataMenu(u)
-		isSet = u.Metadata != nil && u.Metadata["all"] != ""
+		k := strings.TrimPrefix(strings.TrimPrefix(p.key, "lmeta"), "_")
+		if k == "" {
+			k = "all"
+		}
+		isSet = u.Metadata[k] != ""
 	}
 	btn := telegram.NewButtonMaker()
 	btn.IButton("Stop Change", fmt.Sprintf("userset %d %s", u.UserID, p.page))

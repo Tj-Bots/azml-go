@@ -160,3 +160,10 @@ func leechHelpForTest() string {
 	}
 	return sb.String()
 }
+
+func TestMetaFlag(t *testing.T) {
+	opt, link := parseLeechArgs(`/l https://a.com/f.mkv -meta "title={basename}|artist=@Ch" -d`)
+	if opt.Meta != "title={basename}|artist=@Ch" || !opt.AsDoc || link != "https://a.com/f.mkv" {
+		t.Fatalf("got %q %v %q", opt.Meta, opt.AsDoc, link)
+	}
+}

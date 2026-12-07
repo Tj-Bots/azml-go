@@ -2150,6 +2150,21 @@ func (b *BotApp) applyUserSettingValue(ctx context.Context, peer tg.InputPeerCla
 			u.Metadata["all"] = val
 		}
 		fieldName = "Leech Metadata"
+	case "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
+		k := strings.TrimPrefix(key, "lmeta_")
+		if u.Metadata == nil {
+			u.Metadata = make(map[string]string)
+		}
+		if strings.EqualFold(val, "clear") || strings.EqualFold(val, "none") {
+			delete(u.Metadata, k)
+			val = "Cleared"
+		} else if len(ext.ParseMetaString(val)) == 0 {
+			ext.SetSettingNote(u.UserID, "⚠️ <b>Not saved:</b> send it as <code>key=value|key=value</code>")
+			val = "Not saved: send it as key=value|key=value"
+		} else {
+			u.Metadata[k] = val
+		}
+		fieldName = strings.ToUpper(k[:1]) + k[1:] + " Metadata"
 	case "split_size":
 		sizeStr := strings.ToUpper(val)
 		maxSplit := config.GetMaxSplitSize()

@@ -1691,12 +1691,22 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		origBase = strings.TrimPrefix(origBase, "ff_")
 
 		// Metadata editing
-		if user != nil && len(user.Metadata) > 0 {
+		var userMeta map[string]string
+		if user != nil {
+			userMeta = user.Metadata
+		}
+		if isMetaMedia(curFile) && (len(userMeta) > 0 || opt.Meta != "") {
 			setStep(uTask, "Metadata (FFmpeg)")
 			metaDir := filepath.Join(taskDir, "meta_tmp")
 			_ = os.MkdirAll(metaDir, 0755)
 			outMeta := filepath.Join(metaDir, origBase)
-			if err := ext.EditMetadata(curFile, outMeta, user.Metadata); err == nil {
+			apply := func() error {
+				if ext.HasAdvancedMeta(userMeta) || opt.Meta != "" {
+					return ext.ApplyMetadata(curFile, outMeta, userMeta, opt.Meta)
+				}
+				return ext.EditMetadata(curFile, outMeta, userMeta)
+			}
+			if err := apply(); err == nil {
 				_ = os.Remove(curFile)
 				curFile = outMeta
 			} else {
@@ -2445,7 +2455,7 @@ func isLeechFlag(tok string) bool {
 	case "-b", "-bulk", "-z", "-zip", "-e", "-extract", "-uz", "-unzip",
 		"-d", "-doc", "-asdoc", "-m", "-sd", "-samedir", "-med", "-media", "-asmedia",
 		"-st", "-streams", "-n", "-name", "-p", "-password",
-		"-pssw", "-ss", "-screenshots", "-ud", "-dump", "-ff", "-i", "-s", "-select",
+		"-pssw", "-ss", "-screenshots", "-ud", "-dump", "-ff", "-meta", "-i", "-s", "-select",
 		"-t", "-thumb", "-sp", "-h", "-headers", "-u", "-user", "-ea", "-cv", "-ca", "-j", "-join", "-pass", "-vt":
 		return true
 	default:
@@ -2521,6 +2531,11 @@ func parseLeechArgs(text string) (types.LeechOptions, string) {
 		case "-ff":
 			if i+1 < len(tokens) {
 				opt.FFmpegKey = tokens[i+1]
+				i++
+			}
+		case "-meta":
+			if i+1 < len(tokens) {
+				opt.Meta = tokens[i+1]
 				i++
 			}
 		case "-i":
@@ -3794,4 +3809,14 @@ func gdriveTarget(cfg *config.Config, u *types.UserSettings, dest string) (downl
 		return o, fmt.Errorf("no GDrive ID: set yours in /us → Mirror Settings → GDrive Tools")
 	}
 	return o, nil
+}
+
+// isMetaMedia: the files metadata is written into (video and audio; not archives, images, subtitles).
+func isMetaMedia(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".mp4", ".mkv", ".webm", ".avi", ".mov", ".m4v", ".ts",
+		".mp3", ".m4a", ".flac", ".ogg", ".opus", ".wav", ".aac", ".mka":
+		return true
+	}
+	return false
 }

@@ -34,6 +34,7 @@ var leechHelpArgs = []helpArg{
 	{"Screenshots", "<b>Screenshots</b>\n\n<blockquote><code>-ss 6</code> — an album of 6 screenshots of every video.</blockquote>", "/cmd link -ss 6"},
 	{"Split Tracks", "<b>Split Tracks</b>\n\n<blockquote><code>-st</code> — every video, audio and subtitle track as its own file.</blockquote>", "/cmd link -st"},
 	{"Video Tools", "<b>Video Tools</b>\n\n<blockquote><code>-vt</code> — a menu before the task starts: rename, merge, extract, remove streams, trim, convert, sync and more.</blockquote>", "/cmd link -vt"},
+	{"Metadata", "<b>Metadata</b>\n\n<blockquote><code>-meta \"key=value|key=value\"</code> — the file's metadata for this task, over your Global Metadata of /us.\nVariables: <code>{filename}</code> <code>{basename}</code> <code>{year}</code> <code>{audiolang}</code></blockquote>", "/cmd link -meta \"title={basename}|artist=@MyChannel\""},
 	{"Extract Audio", "<b>Extract Audio</b>\n\n<blockquote><code>-ea</code> — only the audio of the video.\n<code>-ea m4a</code> — in a format: m4a flac opus ogg wav mp3.</blockquote>", "/cmd link -ea mp3"},
 	{"Convert", "<b>Convert</b>\n\n<blockquote><code>-cv mp4</code> — videos to mp4 (no re-encode)\n<code>-ca mp3</code> — audios to mp3</blockquote>", "/cmd link -cv mp4"},
 	{"Login", "<b>Login</b>\n\n<blockquote><code>-u user -p pass</code> — the user and password of a direct link that needs a login.</blockquote>", "/cmd link -u me -p 1234"},

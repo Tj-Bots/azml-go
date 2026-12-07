@@ -131,6 +131,7 @@ type LeechOptions struct {
 	ThumbURL    string
 	ExtractStrm bool
 	FFmpegKey   string
+	Meta        string // -meta "title=X|artist=Y": over the user's global metadata
 	AsDoc       bool
 	AsMedia     bool
 	UserDump    int64

@@ -129,7 +129,10 @@ func GenerateDirectLink(rawURL string) (string, error) {
 		return extractSolidfilesLink(rawURL)
 	}
 
-	// GDFlix / HubCloud / HubDrive
+	// GDFlix / HubCloud / HubDrive / DriveSeed
+	if driveseedRe.MatchString(rawURL) {
+		return extractDriveSeed(rawURL)
+	}
 	if hubdriveLinkRe.MatchString(rawURL) {
 		return extractHubDrive(rawURL)
 	}

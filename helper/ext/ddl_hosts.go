@@ -12,13 +12,14 @@ import (
 )
 
 // GDFlix (gdflix.*/file/...), HubCloud (hubcloud.*/drive/... or /video/...) and HubDrive
-// (hubdrive.*/file/...), any domain or subdomain
+// (hubdrive.*/file/...), DriveSeed / DriveLeech (*/file/...), any domain or subdomain
 
 const hostUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 var (
 	gdflixLinkRe   = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*gdflix\.[a-z.]+/file/[a-z0-9]+`)
 	hubcloudLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubcloud\.[a-z.]+/(?:drive|video)/[a-z0-9]+`)
+	driveseedRe    = regexp.MustCompile(`(?i)^(https?://(?:[a-z0-9-]+\.)*(?:driveseed|driveleech)\.[a-z.]+)/(?:file|zfile|wfile)/([a-z0-9]+)`)
 	hubdriveLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubdrive\.[a-z.]+/file/[a-z0-9]+`)
 	hrefRe         = regexp.MustCompile(`(?i)href\s*=\s*["']([^"']+)["']`)
 	hubVarURLRe    = regexp.MustCompile(`var\s+url\s*=\s*'([^']+)'`)
@@ -26,7 +27,8 @@ var (
 
 // IsHostDDL says if the link is from a host whose download link the bot finds by itself
 func IsHostDDL(link string) bool {
-	return gdflixLinkRe.MatchString(link) || hubcloudLinkRe.MatchString(link) || hubdriveLinkRe.MatchString(link)
+	return gdflixLinkRe.MatchString(link) || hubcloudLinkRe.MatchString(link) || hubdriveLinkRe.MatchString(link) ||
+		driveseedRe.MatchString(link)
 }
 
 func hostGet(link, referer string, follow bool) (*http.Response, string, error) {
@@ -196,4 +198,56 @@ func extractHubDrive(link string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("HubDrive: no HubCloud Server for this file")
+}
+
+// extractDriveSeed: the "Resume Worker Bot" server (/wfile/<id>?type=1, then type=2): a workers.dev
+// link that supports parts. No login needed. Each request gives another worker and some of them are
+// dead (Google Drive quota per minute, error 1101), so each one is checked and it tries again.
+func extractDriveSeed(link string) (string, error) {
+	m := driveseedRe.FindStringSubmatch(link)
+	if m == nil {
+		return "", fmt.Errorf("DriveSeed: bad link")
+	}
+	base, id := m[1], m[2]
+	for try := 0; try < 10; try++ {
+		if try > 0 {
+			time.Sleep(2 * time.Second) // a dead worker is Google Drive's quota per minute
+		}
+		t := "1"
+		if try%4 == 3 {
+			t = "2"
+		}
+		resp, page, err := hostGet(base+"/wfile/"+id+"?type="+t, base+"/file/"+id, true)
+		if err != nil {
+			continue
+		}
+		for _, l := range pageLinks(page, resp.Request.URL.String()) {
+			if u, err := url.Parse(l); err == nil && strings.HasSuffix(u.Hostname(), ".workers.dev") {
+				if fileLinkWorks(l) {
+					return l, nil
+				}
+				break
+			}
+		}
+	}
+	return "", fmt.Errorf("DriveSeed: no working Worker server for this file, try again later")
+}
+
+// fileLinkWorks: the link gives the file (200/206, not a page or an error)
+func fileLinkWorks(link string) bool {
+	c := &http.Client{Timeout: 20 * time.Second}
+	req, err := http.NewRequest("GET", link, nil)
+	if err != nil {
+		return false
+	}
+	req.Header.Set("User-Agent", hostUA)
+	req.Header.Set("Range", "bytes=0-0")
+	resp, err := c.Do(req)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	ct := strings.ToLower(resp.Header.Get("Content-Type"))
+	return (resp.StatusCode == 200 || resp.StatusCode == 206) && !strings.HasPrefix(ct, "text/") &&
+		!strings.Contains(ct, "json")
 }

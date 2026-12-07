@@ -473,7 +473,7 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		}
 	}
 
-	// Try Direct Link Generator for host URLs (Mediafire, Pixeldrain, Solidfiles, GDFlix, HubCloud, HubDrive)
+	// Try Direct Link Generator for host URLs (Mediafire, Pixeldrain, Solidfiles, GDFlix, HubCloud, HubDrive, DriveSeed)
 	if ext.IsURL(link) && !opt.Ytdl && !ext.IsMegaLink(link) && !downloader.IsGofileLink(link) {
 		if directURL, err := ext.GenerateDirectLink(link); err == nil && directURL != "" {
 			link = directURL

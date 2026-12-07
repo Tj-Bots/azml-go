@@ -41,13 +41,14 @@ func (m *HelpModule) getStartText() string {
 		what = "direct links, Mega, and Telegram files"
 	}
 	return "<i>This bot downloads and leeches " + what + " straight back to Telegram.</i>\n\n" +
-		"<i>Type " + telegram.Cmd("help") + " to see the available commands.</i>"
+		"<i>Type " + telegram.Cmd("help") + " to see the available commands.</i>\n\n" +
+		"<blockquote><b>Powered by <a href=\"https://t.me/TJ_Bots\">TJ Bots</a></b></blockquote>"
 }
 
 func (m *HelpModule) getStartButtons(uid int64) *telegram.ButtonMaker {
 	// like the Python bot: channel and group, then Help under them
 	btn := telegram.NewButtonMaker()
-	btn.UButtonStyled("Updates 🗞️", "https://t.me/TJ_Bots", "primary")
+	btn.UButtonStyled("ᴜᴘᴅᴀᴛᴇs 🗞️", "https://t.me/Tj_Leech", "primary")
 	btn.UButtonStyled("Group 🧲", "https://t.me/Tj_Leech_Group", "primary")
 	btn.Row()
 	btn.IButtonStyled("Help 📖", fmt.Sprintf("start_help %d", uid), "primary")

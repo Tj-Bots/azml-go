@@ -241,17 +241,27 @@ func searchPage(q string, res []torResult, from, page, pages int, prev, next str
 				tgLink(shareMagnetLink(searchMagnet(r.Hash, r.Name)), "📤 Share Magnet")}},
 		)
 	}
-	if pages > 1 { // like the userbot / the Python bot: ⬅️ Previous | Page 2/4 | Next ➡️
-		nav := []interface{}{}
-		if prev != "" {
-			nav = append(nav, tgLink(prev, "⬅️ Previous"), " | ")
-		}
-		nav = append(nav, fmt.Sprintf("Page %d/%d", page, pages))
-		if next != "" {
-			nav = append(nav, " | ", tgLink(next, "Next ➡️"))
-		}
-		nodes = append(nodes, tgNode{Tag: "hr"}, tgNode{Tag: "p", Children: []interface{}{tgNode{Tag: "b", Children: nav}}})
+	nodes = append(nodes, pageNav(page, pages, prev, next)...)
+	return marshalNodes(nodes)
+}
+
+// pageNav: ⬅️ Previous | Page 2/4 | Next ➡️ at the bottom of a page (like the userbot / the Python bot).
+func pageNav(page, pages int, prev, next string) []interface{} {
+	if pages <= 1 {
+		return nil
 	}
+	nav := []interface{}{}
+	if prev != "" {
+		nav = append(nav, tgLink(prev, "⬅️ Previous"), " | ")
+	}
+	nav = append(nav, fmt.Sprintf("Page %d/%d", page, pages))
+	if next != "" {
+		nav = append(nav, " | ", tgLink(next, "Next ➡️"))
+	}
+	return []interface{}{tgNode{Tag: "hr"}, tgNode{Tag: "p", Children: []interface{}{tgNode{Tag: "b", Children: nav}}}}
+}
+
+func marshalNodes(nodes []interface{}) string {
 	b, _ := json.Marshal(nodes)
 	return string(b)
 }
@@ -260,19 +270,27 @@ func searchPage(q string, res []torResult, from, page, pages int, prev, next str
 // Next ➡️. The pages are made last to first (each knows its next one), then edited for Previous.
 // The link of the first page.
 func searchPages(q string, res []torResult) (string, error) {
-	pages := (len(res) + searchPerPage - 1) / searchPerPage
+	return telegraphPaged("Results for: "+q, len(res), func(lo, hi, page, pages int, prev, next string) string {
+		return searchPage(q, res[lo:hi], lo+1, page, pages, prev, next)
+	})
+}
+
+// telegraphPaged: total results on Telegraph, searchPerPage on a page, every page with ⬅️ Previous /
+// Next ➡️ (build makes the content of results [lo, hi)). The pages are made last to first (each
+// knows its next one), then edited for Previous. The link of the first page.
+func telegraphPaged(title string, total int, build func(lo, hi, page, pages int, prev, next string) string) (string, error) {
+	pages := (total + searchPerPage - 1) / searchPerPage
 	links := make([]string, pages)
-	part := func(p int) []torResult {
-		end := (p + 1) * searchPerPage
-		if end > len(res) {
-			end = len(res)
+	part := func(p int, prev, next string) string {
+		hi := (p + 1) * searchPerPage
+		if hi > total {
+			hi = total
 		}
-		return res[p*searchPerPage : end]
+		return build(p*searchPerPage, hi, p+1, pages, prev, next)
 	}
-	title := "Results for: " + q
 	next := ""
 	for p := pages - 1; p >= 0; p-- {
-		link, err := createTelegraphPage(title, searchPage(q, part(p), p*searchPerPage+1, p+1, pages, "", next))
+		link, err := createTelegraphPage(title, part(p, "", next))
 		if err != nil {
 			return "", err
 		}
@@ -283,7 +301,7 @@ func searchPages(q string, res []torResult) (string, error) {
 		if p+1 < pages {
 			n = links[p+1]
 		}
-		_ = editTelegraphPage(links[p], title, searchPage(q, part(p), p*searchPerPage+1, p+1, pages, links[p-1], n))
+		_ = editTelegraphPage(links[p], title, part(p, links[p-1], n))
 	}
 	return links[0], nil
 }

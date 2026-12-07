@@ -120,6 +120,8 @@ func helpPage(page string) string {
 			"<b>Extras:</b>\n" +
 			"<b>╭</b> " + c("speedtest", "sp") + ": Check the speed of the server.\n" +
 			"┠ " + c("search", "ts") + " [name]: Search torrents (PirateBay, Nyaa, LimeTorrents) with their magnets.\n" +
+			"┠ " + c("count", "cnt") + " [gdrive link]: Size, folders and files of a Google Drive link.\n" +
+			"┠ " + c("list", "gdsearch") + " [name]: Search your Google Drive (Files / Folders / Both).\n" +
 			"<b>╰</b> " + c("mediainfo", "mi") + " [url/media]: MediaInfo of a file or a download link.\n\n" +
 			"<b>Movie/TV Shows Search:</b>\n" +
 			"<b>╭</b> " + c("p", "poster") + " [name]: Posters & backdrops of a movie / show (or reply to a file).\n" +

@@ -45,6 +45,8 @@ type Commands struct {
 	AutoRename  []string
 	ForceStart  []string
 	Search      []string
+	Count       []string
+	List        []string
 }
 
 var BotCommands Commands
@@ -224,6 +226,14 @@ func InitCommands() {
 		Search: []string{
 			"search" + suffix,
 			"ts" + suffix,
+		},
+		Count: []string{
+			"count" + suffix,
+			"cnt" + suffix,
+		},
+		List: []string{
+			"list" + suffix,
+			"gdsearch" + suffix,
 		},
 		Broadcast: []string{
 			"broadcast" + suffix,

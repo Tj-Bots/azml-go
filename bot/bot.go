@@ -105,6 +105,9 @@ type BotApp struct {
 	mediaInfoHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	forceStartHandler     func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	searchHandler         func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
+	countHandler          func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
+	listHandler           func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
+	listCbHandler         func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64)
 	broadcastHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	imdbHandler           func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	animeHandler          func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
@@ -551,6 +554,9 @@ func (b *BotApp) SetExtraHandlers(speed, mi, bc, imdb, anime func(ctx context.Co
 func (b *BotApp) SetQueueSearchHandlers(fs, search func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)) {
 	b.forceStartHandler = fs
 	b.searchHandler = search
+}
+func (b *BotApp) SetGDriveToolHandlers(count, list func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext), listCb func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64)) {
+	b.countHandler, b.listHandler, b.listCbHandler = count, list, listCb
 }
 func (b *BotApp) SetSelectHandlers(mega, gd func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64)) {
 	b.megaSelectCbHandler = mega
@@ -1049,6 +1055,14 @@ func (b *BotApp) routeMessage(ctx context.Context, m *tg.Message, entities tg.En
 		if b.forceStartHandler != nil {
 			b.forceStartHandler(ctx, peer, msgCtx)
 		}
+	case telegram.MatchCommand(text, telegram.BotCommands.Count, b.botUsername):
+		if b.countHandler != nil {
+			b.countHandler(ctx, peer, msgCtx)
+		}
+	case telegram.MatchCommand(text, telegram.BotCommands.List, b.botUsername):
+		if b.listHandler != nil {
+			b.listHandler(ctx, peer, msgCtx)
+		}
 	case telegram.MatchCommand(text, telegram.BotCommands.Search, b.botUsername):
 		if b.searchHandler != nil {
 			b.searchHandler(ctx, peer, msgCtx)
@@ -1121,6 +1135,10 @@ func (b *BotApp) routeCallback(ctx context.Context, cb *tg.UpdateBotCallbackQuer
 	case strings.HasPrefix(data, "sel "):
 		if b.selectCbHandler != nil {
 			b.selectCbHandler(ctx, peer, cb.QueryID, cb.MsgID, data, cb.UserID)
+		}
+	case strings.HasPrefix(data, "gdl "):
+		if b.listCbHandler != nil {
+			b.listCbHandler(ctx, peer, cb.QueryID, cb.MsgID, data, cb.UserID)
 		}
 	case strings.HasPrefix(data, "ytq "):
 		if b.ytdlCbHandler != nil {
@@ -1473,6 +1491,12 @@ func (b *BotApp) registerBotCommands(ctx context.Context) {
 
 	if len(bc.Search) > 1 {
 		addCmd(bc.Search[0], fmt.Sprintf("or /%s Search torrents (PirateBay, Nyaa, LimeTorrents)", bc.Search[1]))
+	}
+	if len(bc.Count) > 1 {
+		addCmd(bc.Count[0], fmt.Sprintf("or /%s Count a Google Drive file/folder", bc.Count[1]))
+	}
+	if len(bc.List) > 1 {
+		addCmd(bc.List[0], fmt.Sprintf("or /%s Search files in Google Drive", bc.List[1]))
 	}
 
 	if len(bc.ForceStart) > 1 {

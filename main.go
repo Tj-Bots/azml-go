@@ -314,6 +314,8 @@ func main() {
 	)
 	searchMod := modules.NewSearchModule(sender, userMap)
 	app.SetQueueSearchHandlers(cancelMod.HandleForceStart, searchMod.HandleSearch)
+	gdToolsMod := modules.NewGDriveToolsModule(sender, userMap)
+	app.SetGDriveToolHandlers(gdToolsMod.HandleCount, gdToolsMod.HandleList, gdToolsMod.HandleListCallback)
 	app.SetSelectHandlers(
 		func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64) {
 			modules.HandleMegaSelectCallback(ctx, app.GetRawAPI(), sender, peer, queryID, msgID, data, fromUID)

@@ -332,3 +332,47 @@ func (p *gdProgress) Read(b []byte) (int, error) {
 	p.f(p.n)
 	return n, err
 }
+
+// SearchGDrive: files / folders whose name contains q, in all the drives of the token
+// (kind: "f" files, "d" folders, else both). At most limit results.
+func SearchGDrive(ctx context.Context, gc *GDriveClient, q, kind string, limit int) ([]GDriveFile, error) {
+	cond := fmt.Sprintf("name contains '%s' and trashed = false", gdQuote(q))
+	switch kind {
+	case "f":
+		cond += " and mimeType != 'application/vnd.google-apps.folder'"
+	case "d":
+		cond += " and mimeType = 'application/vnd.google-apps.folder'"
+	}
+	var out []GDriveFile
+	page := ""
+	for len(out) < limit {
+		v := url.Values{}
+		v.Set("q", cond)
+		v.Set("corpora", "allDrives")
+		v.Set("supportsAllDrives", "true")
+		v.Set("includeItemsFromAllDrives", "true")
+		v.Set("pageSize", "200")
+		v.Set("fields", "nextPageToken,files(id,name,mimeType,size)")
+		if page != "" {
+			v.Set("pageToken", page)
+		}
+		var res struct {
+			NextPageToken string       `json:"nextPageToken"`
+			Files         []GDriveFile `json:"files"`
+		}
+		if err := gdDo(ctx, gc, http.MethodGet, gdAPI+"?"+v.Encode(), nil, &res); err != nil {
+			return out, err
+		}
+		for _, f := range res.Files {
+			f.IsDir = f.MimeType == "application/vnd.google-apps.folder"
+			out = append(out, f)
+		}
+		if page = res.NextPageToken; page == "" {
+			break
+		}
+	}
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}

@@ -569,30 +569,36 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 
 // buildAutoLeechMenu: /us → Leech → Auto Leech.
 func (m *SettingsModule) buildAutoLeechMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
-	flags := "Not Exists"
+	flags := "<i>Not Exists</i>"
 	if u.AutoFlags != "" {
 		flags = "<code>" + telegram.EscapeHTML(u.AutoFlags) + "</code>"
 	}
 	text := "㊂ <b><u>Auto Leech Settings :</u></b>\n\n" +
-		"➲ <b>Auto Leech :</b> " + onOff(u.AutoLeech) + "\n" +
-		"➲ <b>Auto Flags :</b> " + flags + "\n" +
-		"➲ <b>Name From Caption :</b> " + onOff(u.AutoCapName) + "\n\n" +
-		"➲ <b>Description :</b> <i>Every link, magnet or file you send starts a leech by itself, without a command, " +
-		"with the Auto Flags added (e.g. <code>-vt</code>, <code>-d -ss 6</code>). In a group only your own messages. " +
-		"Name From Caption: a file sent with a caption gets the caption as its name.</i>\n\n" +
-		"<b>NOTE:</b> <i>Turn it on in one bot only, else every bot starts the same task.</i>"
+		"<blockquote><b>╭</b> <b>Auto Leech :</b> <i>" + onOff(u.AutoLeech) + "</i>\n" +
+		"┠ <b>Auto Flags :</b> " + flags + "\n" +
+		"<b>╰</b> <b>Name From Caption :</b> <i>" + onOff(u.AutoCapName) + "</i></blockquote>\n\n" +
+		"➲ <b>Description :</b> <i>Every link or file you send is leeched without a command, with your Auto Flags. " +
+		"In a group only your own messages. Turn it on in one bot only</i>"
 	btn := telegram.NewButtonMaker()
-	tg := func(label string, on bool, data string) {
-		if on {
-			btn.IButtonStyled("✓ "+label, data, "success")
-		} else {
-			btn.IButton(label, data)
-		}
+	if u.AutoLeech {
+		btn.IButton("Disable Auto Leech", fmt.Sprintf("userset %d al_toggle", u.UserID))
+	} else {
+		btn.IButton("Enable Auto Leech", fmt.Sprintf("userset %d al_toggle", u.UserID))
 	}
-	tg("Auto Leech", u.AutoLeech, fmt.Sprintf("userset %d al_toggle", u.UserID))
-	tg("Auto Flags", u.AutoFlags != "", fmt.Sprintf("userset %d edit_aflags", u.UserID))
+	if u.AutoCapName {
+		btn.IButton("Disable Caption Name", fmt.Sprintf("userset %d al_capname", u.UserID))
+	} else {
+		btn.IButton("Enable Caption Name", fmt.Sprintf("userset %d al_capname", u.UserID))
+	}
 	btn.Row()
-	tg("Name From Caption", u.AutoCapName, fmt.Sprintf("userset %d al_capname", u.UserID))
+	label := "Set Auto Flags"
+	if u.AutoFlags != "" {
+		label = "Change Auto Flags"
+	}
+	btn.IButton(label, fmt.Sprintf("userset %d edit_aflags", u.UserID))
+	if u.AutoFlags != "" {
+		btn.IButton("↻ Delete", fmt.Sprintf("userset %d del_aflags", u.UserID))
+	}
 	btn.Row()
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
@@ -777,20 +783,16 @@ func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *tele
 		if v := strings.TrimSpace(u.Metadata[k]); v != "" {
 			return "<code>" + telegram.EscapeHTML(v) + "</code>"
 		}
-		return "Not Exists"
+		return "<i>Not Exists</i>"
 	}
 	text := "㊂ <b><u>Metadata Settings :</u></b>\n\n" +
-		"➲ <b>Simple Metadata :</b> " + val("all") + "\n" +
-		"➲ <b>Global Metadata :</b> " + val("global") + "\n" +
-		"➲ <b>Video Metadata :</b> " + val("video") + "\n" +
-		"➲ <b>Audio Metadata :</b> " + val("audio") + "\n" +
-		"➲ <b>Subtitle Metadata :</b> " + val("subtitle") + "\n\n" +
-		"➲ <b>Description :</b> <i>Simple is one value (your channel name) for every field and track. " +
-		"Global / Video / Audio / Subtitle are set as <code>key=value|key=value</code>, each for its own part of the file, " +
-		"and when one of them is set Simple is not used.</i>\n\n" +
-		"<b>Variables :</b> <code>{filename}</code> <code>{basename}</code> <code>{extension}</code> <code>{year}</code> " +
-		"<code>{audiolang}</code> <code>{sublang}</code>\n" +
-		"<i>In Audio / Subtitle, <code>{audiolang}</code> / <code>{sublang}</code> is the language of each track.</i>"
+		"<blockquote><b>╭</b> <b>Simple :</b> " + val("all") + "\n" +
+		"┠ <b>Global :</b> " + val("global") + "\n" +
+		"┠ <b>Video :</b> " + val("video") + "\n" +
+		"┠ <b>Audio :</b> " + val("audio") + "\n" +
+		"<b>╰</b> <b>Subtitle :</b> " + val("subtitle") + "</blockquote>\n\n" +
+		"➲ <b>Description :</b> <i>Simple is your channel name for every field of the file. " +
+		"Global, Video, Audio and Subtitle set each part of the file by itself, and are used instead of Simple</i>"
 
 	btn := telegram.NewButtonMaker()
 	mb := func(label, key string) {
@@ -805,6 +807,7 @@ func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *tele
 	btn.Row()
 	mb("Video", "video")
 	mb("Audio", "audio")
+	btn.Row()
 	mb("Subtitle", "subtitle")
 	btn.Row()
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
@@ -1845,10 +1848,10 @@ var leechEditPrompts = map[string]editPrompt{
 	"edit_lmeta":          {"lmeta", "lmeta", "del_lmeta", "Send Leech Metadata, e.g. <code>Encoded by MyChannel</code>"},
 	"edit_aflags":         {"aflags", "autoleech", "del_aflags", "Send the flags for every Auto Leech task, e.g. <code>-vt</code> or <code>-d -ss 6</code>"},
 	"edit_lmeta_all":      {"lmeta", "lmeta", "del_lmeta", "Send the Simple Metadata, e.g. <code>Encoded by MyChannel</code>"},
-	"edit_lmeta_global":   {"lmeta_global", "lmeta", "del_lmeta_global", "Send the Global Metadata, e.g. <code>title={basename}|artist=@MyChannel|comment=Encoded by @MyChannel</code>"},
-	"edit_lmeta_video":    {"lmeta_video", "lmeta", "del_lmeta_video", "Send the Video Metadata, e.g. <code>title={basename}</code>"},
-	"edit_lmeta_audio":    {"lmeta_audio", "lmeta", "del_lmeta_audio", "Send the Audio Metadata, e.g. <code>title={audiolang} - @MyChannel</code>"},
-	"edit_lmeta_subtitle": {"lmeta_subtitle", "lmeta", "del_lmeta_subtitle", "Send the Subtitle Metadata, e.g. <code>title={sublang} - @MyChannel</code>"},
+	"edit_lmeta_global":   {"lmeta_global", "lmeta", "del_lmeta_global", "Send the Global Metadata as <code>key=value|key=value</code>, e.g. <code>title={basename}|artist=@MyChannel</code>\n<b>Variables :</b> <code>{filename}</code> <code>{basename}</code> <code>{extension}</code> <code>{year}</code>"},
+	"edit_lmeta_video":    {"lmeta_video", "lmeta", "del_lmeta_video", "Send the Video Metadata as <code>key=value|key=value</code>, e.g. <code>title={basename}</code>\n<b>Variables :</b> <code>{filename}</code> <code>{basename}</code> <code>{year}</code>"},
+	"edit_lmeta_audio":    {"lmeta_audio", "lmeta", "del_lmeta_audio", "Send the Audio Metadata as <code>key=value|key=value</code>, e.g. <code>title={audiolang} - @MyChannel</code>\n<code>{audiolang}</code> is the language of each audio track"},
+	"edit_lmeta_subtitle": {"lmeta_subtitle", "lmeta", "del_lmeta_subtitle", "Send the Subtitle Metadata as <code>key=value|key=value</code>, e.g. <code>title={sublang} - @MyChannel</code>\n<code>{sublang}</code> is the language of each subtitle track"},
 }
 
 // showEditPrompt shows the page of the setting with the request under it and waits for the value.

@@ -1805,6 +1805,12 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		}
 		setStep(uTask, "Thumbnail & Cover")
 		thumbPath := ext.GenerateThumbnail(curFile, customThumb)
+		if wm := ext.WatermarkThumb(thumbPath, user); wm != thumbPath { // /us → Thumb Watermark
+			if thumbPath != customThumb {
+				_ = os.Remove(thumbPath)
+			}
+			thumbPath = wm
+		}
 		coverPath := ext.GenerateVideoCover(curFile, customThumb)
 
 		// File Splitting

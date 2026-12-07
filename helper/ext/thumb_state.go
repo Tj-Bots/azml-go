@@ -8,7 +8,8 @@ import (
 type PendingThumbSession struct {
 	ChatID      int64
 	PromptMsgID int
-	CmdMsgID    int // the /t command (0 for the /us menu)
+	CmdMsgID    int    // the /t command (0 for the /us menu)
+	Kind        string // "" the thumbnail, "wmlogo" the watermark logo
 	ExpiresAt   time.Time
 }
 
@@ -29,6 +30,19 @@ func SetPendingThumbSession(userID int64, chatID int64, promptMsgID int, d time.
 		ChatID:      chatID,
 		PromptMsgID: promptMsgID,
 		ExpiresAt:   time.Now().Add(d),
+	}
+}
+
+// SetPendingWMLogoSession: like SetPendingThumbSession, the photo is the watermark logo
+// (/us → Leech → Thumb Watermark → Logo).
+func SetPendingWMLogoSession(userID int64, chatID int64, promptMsgID int, d time.Duration) {
+	globalThumbState.mu.Lock()
+	defer globalThumbState.mu.Unlock()
+	globalThumbState.pending[userID] = &PendingThumbSession{
+		ChatID:      chatID,
+		PromptMsgID: promptMsgID,
+		ExpiresAt:   time.Now().Add(d),
+		Kind:        "wmlogo",
 	}
 }
 

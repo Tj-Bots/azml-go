@@ -36,6 +36,13 @@ type UserSettings struct {
 	AutoLeechSet   bool              `json:"auto_leech_set,omitempty" bson:"auto_leech_set,omitempty"` // he turned Auto Leech on/off himself
 	AutoFlags      string            `json:"auto_flags,omitempty" bson:"auto_flags,omitempty"`         // flags added to every Auto Leech task
 	AutoCapName    bool              `json:"auto_cap_name,omitempty" bson:"auto_cap_name,omitempty"`   // Auto Leech: a file's caption is its new name
+	WMOn           bool              `json:"wm_on,omitempty" bson:"wm_on,omitempty"`                   // thumbnail watermark
+	WMSet          bool              `json:"wm_set,omitempty" bson:"wm_set,omitempty"`                 // he turned it on/off himself
+	WMText         string            `json:"wm_text,omitempty" bson:"wm_text,omitempty"`
+	WMLogo         []byte            `json:"wm_logo,omitempty" bson:"wm_logo,omitempty"`       // PNG
+	WMPos          string            `json:"wm_pos,omitempty" bson:"wm_pos,omitempty"`         // br (default), bl, tr, tl, c
+	WMSize         string            `json:"wm_size,omitempty" bson:"wm_size,omitempty"`       // s, m (default), l
+	WMOpacity      int               `json:"wm_opacity,omitempty" bson:"wm_opacity,omitempty"` // percent, 0 = 90
 	Caption        string            `json:"caption" bson:"caption"`
 	CustomThumb    string            `json:"custom_thumb" bson:"custom_thumb"`
 	SplitSize      int64             `json:"split_size" bson:"split_size"`
@@ -327,5 +334,12 @@ func (u *UserSettings) StopDupOn(botDefault bool) bool {
 func (u *UserSettings) AutoLeechOnByItself() {
 	if !u.AutoLeechSet {
 		u.AutoLeech = true
+	}
+}
+
+// WMOnByItself: a text or logo was set, so the watermark goes on, unless he turned it off himself.
+func (u *UserSettings) WMOnByItself() {
+	if !u.WMSet {
+		u.WMOn = true
 	}
 }

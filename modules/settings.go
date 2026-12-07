@@ -391,7 +391,7 @@ func (m *SettingsModule) settingsChanged(u *types.UserSettings) bool {
 		len(u.Metadata) > 0 || u.DumpChatID != 0 || len(u.FFmpegCommands) > 0 || u.YtOpt != "" ||
 		u.MPrefix != "" || u.MSuffix != "" || u.MRemname != "" || u.RclonePath != "" || u.RcloneFlags != "" ||
 		u.StopDup != "" || u.DefaultUpload != "" || u.GDriveID != "" || u.IndexURL != "" || u.UserTokens ||
-		u.AutoLeech || u.AutoLeechSet || u.AutoFlags != "" || u.AutoCapName
+		u.AutoLeech || u.AutoLeechSet || u.AutoFlags != "" || u.AutoCapName || wmChanged(u)
 }
 
 func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) (string, *telegram.ButtonMaker) {
@@ -560,6 +560,7 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 	}
 	btn.Row()
 	toggle("Auto Leech", u.AutoLeech, fmt.Sprintf("userset %d autoleech", u.UserID))
+	toggle("Thumb Watermark", u.WMOn, fmt.Sprintf("userset %d lwm", u.UserID))
 	btn.Row()
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d main", u.UserID), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
@@ -1104,6 +1105,7 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		u.MPrefix, u.MSuffix, u.MRemname, u.RclonePath, u.RcloneFlags, u.StopDup, u.DefaultUpload = "", "", "", "", "", "", ""
 		u.GDriveID, u.IndexURL, u.UserTokens = "", "", false
 		u.AutoLeech, u.AutoLeechSet, u.AutoFlags, u.AutoCapName = false, false, "", false
+		resetWM(u)
 		if u.CustomThumb != "" {
 			_ = os.Remove(u.CustomThumb)
 			u.CustomThumb = ""
@@ -1163,8 +1165,12 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, note, false)
 
-	case "edit_aflags":
+	case "edit_aflags", "edit_wmtext":
 		m.showEditPrompt(ctx, peer, queryID, msgID, u, action)
+
+	case "lwm", "wm_toggle", "wm_pos", "wm_size", "wm_op", "lwm_text", "del_wmtext", "lwm_logo", "del_wmlogo",
+		"wm_clogo", "wm_vlogo", "wm_preview", "wm_reset", "wm_reset_now":
+		m.handleWMCallback(ctx, peer, queryID, msgID, u, action, parts)
 
 	case "autorename":
 		u.Autorename = !u.Autorename
@@ -1700,6 +1706,10 @@ func (m *SettingsModule) HandleSettingUpdated(ctx context.Context, peer tg.Input
 		text, btn = m.buildRegexMenu(u)
 	case "ldump":
 		text, btn = m.buildDumpMenu(u)
+	case "wmtext":
+		text, btn = m.buildWMTextPage(u)
+	case "wmlogo":
+		text, btn = m.buildWMLogoPage(u, ext.TakeSettingNote(u.UserID))
 	case "aflags":
 		text, btn = m.buildAutoFlagsPage(u)
 	case "lmeta", "metadata", "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
@@ -1926,6 +1936,7 @@ var leechEditPrompts = map[string]editPrompt{
 	"edit_lexcluded":      {"lexcluded", "lexcluded", "del_lexcluded", "Send the extensions separated by space, e.g. <code>.txt .nfo .jpg</code>"},
 	"edit_lmeta":          {"lmeta", "lmeta_p_all", "del_lmeta", "Send Leech Metadata, e.g. <code>Encoded by MyChannel</code>"},
 	"edit_aflags":         {"aflags", "alflags", "del_aflags", "Send the flags for every Auto Leech task, e.g. <code>-vt</code> or <code>-d -ss 6</code>"},
+	"edit_wmtext":         {"wmtext", "lwm_text", "del_wmtext", "Send the watermark text, e.g. <code>@MyChannel</code>"},
 	"edit_lmeta_all":      {"lmeta", "lmeta_p_all", "del_lmeta", "Send the Simple Metadata, e.g. <code>Encoded by @MyChannel</code>"},
 	"edit_lmeta_global":   {"lmeta_global", "lmeta_p_global", "del_lmeta_global", "Send the Global Metadata, e.g. <code>title={basename}|artist=@MyChannel</code>"},
 	"edit_lmeta_video":    {"lmeta_video", "lmeta_p_video", "del_lmeta_video", "Send the Video Metadata, e.g. <code>title={basename}</code>"},
@@ -1968,6 +1979,9 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 	case "aflags":
 		text, _ = m.buildAutoFlagsPage(u)
 		isSet = u.AutoFlags != ""
+	case "wmtext":
+		text, _ = m.buildWMTextPage(u)
+		isSet = u.WMText != ""
 	case "lmeta", "lmeta_global", "lmeta_video", "lmeta_audio", "lmeta_subtitle":
 		k := metaKeyOf(p.key)
 		text, _ = m.buildMetaPage(u, k)
@@ -1984,6 +1998,8 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 		back = "lmeta"
 	} else if p.page == "alflags" {
 		back = "autoleech"
+	} else if p.page == "lwm_text" {
+		back = "lwm"
 	}
 	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d %s", u.UserID, back), "primary")
 	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")

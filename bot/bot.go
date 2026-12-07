@@ -7,6 +7,7 @@ import (
 	"log"
 	"maps"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -783,7 +784,11 @@ func (b *BotApp) routeMessage(ctx context.Context, m *tg.Message, entities tg.En
 		}
 		if sess != nil && sess.PromptMsgID > 0 && b.settingsUpdateHandler != nil {
 			u := b.userMap.GetOrCreate(senderID)
-			b.settingsUpdateHandler(ctx, peer, sess.PromptMsgID, u, "thumb")
+			key := "thumb"
+			if sess.Kind == "wmlogo" {
+				key = "wmlogo"
+			}
+			b.settingsUpdateHandler(ctx, peer, sess.PromptMsgID, u, key)
 		}
 		return
 	}
@@ -1961,6 +1966,13 @@ func (b *BotApp) handleIncomingMedia(ctx context.Context, peer tg.InputPeerClass
 				caption := strings.ToLower(strings.TrimSpace(m.Message))
 				isThumbCmd := telegram.IsThumbCommand(caption, b.botUsername)
 				sess, isPending := ext.GetPendingThumbSession(senderID, chatID)
+				if !isThumbCmd && isPending && sess != nil && sess.Kind == "wmlogo" && !strings.HasPrefix(caption, "/") {
+					ext.ClearPendingThumbSession(senderID)
+					if loc := doc.AsInputDocumentFileLocation(""); loc != nil {
+						b.saveWMLogo(ctx, peer, senderID, chatID, m.ID, sess, loc)
+					}
+					return true
+				}
 				if isThumbCmd || (isPending && sess != nil && !strings.HasPrefix(caption, "/")) {
 					ext.ClearPendingThumbSession(senderID)
 					_ = os.MkdirAll("Thumbnails", 0755)
@@ -2006,6 +2018,12 @@ func (b *BotApp) handleIncomingMedia(ctx context.Context, peer tg.InputPeerClass
 					case *tg.PhotoSizeProgressive:
 						thumbSize = s.Type
 					}
+				}
+				if !isThumbCmd && sess != nil && sess.Kind == "wmlogo" {
+					if loc := photo.AsInputPhotoFileLocation(thumbSize); loc != nil {
+						b.saveWMLogo(ctx, peer, senderID, chatID, m.ID, sess, loc)
+					}
+					return true
 				}
 				dl := tdDownloader.NewDownloader()
 				loc := photo.AsInputPhotoFileLocation(thumbSize)
@@ -2177,6 +2195,18 @@ func (b *BotApp) applyUserSettingValue(ctx context.Context, peer tg.InputPeerCla
 			u.Metadata["all"] = val
 		}
 		fieldName = "Leech Metadata"
+	case "wmtext":
+		if strings.EqualFold(val, "clear") || strings.EqualFold(val, "none") {
+			u.WMText = ""
+			val = "Cleared"
+		} else {
+			if r := []rune(val); len(r) > 60 {
+				val = string(r[:60])
+			}
+			u.WMText = val
+			u.WMOnByItself()
+		}
+		fieldName = "Watermark Text"
 	case "aflags":
 		if strings.EqualFold(val, "clear") || strings.EqualFold(val, "none") {
 			u.AutoFlags = ""
@@ -2302,6 +2332,37 @@ func (b *BotApp) thumbSaved(ctx context.Context, peer tg.InputPeerClass, chatID 
 	}
 	if id, _ := b.sender.SendMessage(ctx, peer, "✓ <b>Custom thumbnail saved!</b> It will be attached to all your future leeched files.", 0, nil); id > 0 {
 		b.sender.AutoDeleteMessage(peer, id, 5) // a short notice
+	}
+}
+
+// saveWMLogo: the photo / image sent for /us → Leech → Thumb Watermark → Logo.
+func (b *BotApp) saveWMLogo(ctx context.Context, peer tg.InputPeerClass, senderID, chatID int64, photoMsgID int, sess *ext.PendingThumbSession, loc tg.InputFileLocationClass) {
+	u := b.userMap.GetOrCreate(senderID)
+	tmp := filepath.Join(os.TempDir(), fmt.Sprintf("wmlogo_in_%s", ext.RandomHex(4)))
+	defer os.Remove(tmp)
+	_, err := tdDownloader.NewDownloader().Download(b.rawAPI, loc).ToPath(ctx, tmp)
+	_ = b.sender.DeleteMessage(ctx, peer, []int{photoMsgID}) // the photo itself goes at once, like the thumbnail
+	note := ""
+	if err == nil {
+		var logo []byte
+		if logo, err = ext.WMLogoFromImage(tmp); err == nil {
+			u.WMLogo = logo
+			u.WMOnByItself()
+			_ = ext.DB.SaveUser(u)
+		}
+	}
+	if err != nil {
+		note = "× <i>" + telegram.EscapeHTML(err.Error()) + "</i>"
+	}
+	ext.SetSettingNote(u.UserID, note)
+	if sess.PromptMsgID > 0 && b.settingsUpdateHandler != nil {
+		settingsPeer := peer
+		if sess.ChatID != 0 && !ext.SameChat(sess.ChatID, chatID) {
+			if p := b.getPeerForChatID(sess.ChatID); p != nil {
+				settingsPeer = p
+			}
+		}
+		b.settingsUpdateHandler(ctx, settingsPeer, sess.PromptMsgID, u, "wmlogo")
 	}
 }
 

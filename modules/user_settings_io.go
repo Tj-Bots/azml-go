@@ -32,6 +32,13 @@ type userPrefs struct {
 	AutoLeechSet   bool              `json:"auto_leech_set,omitempty"`
 	AutoFlags      string            `json:"auto_flags,omitempty"`
 	AutoCapName    bool              `json:"auto_cap_name,omitempty"`
+	WMOn           bool              `json:"wm_on,omitempty"`
+	WMSet          bool              `json:"wm_set,omitempty"`
+	WMText         string            `json:"wm_text,omitempty"`
+	WMLogo         []byte            `json:"wm_logo,omitempty"`
+	WMPos          string            `json:"wm_pos,omitempty"`
+	WMSize         string            `json:"wm_size,omitempty"`
+	WMOpacity      int               `json:"wm_opacity,omitempty"`
 	Caption        string            `json:"caption,omitempty"`
 	CapFont        string            `json:"cap_font,omitempty"`
 	SplitSize      int64             `json:"split_size,omitempty"`
@@ -94,6 +101,7 @@ func prefsOf(u *types.UserSettings) userPrefs {
 		RcloneFlags: u.RcloneFlags, StopDup: u.StopDup, TokenPickle: u.TokenPickle,
 		GDriveID: u.GDriveID, IndexURL: u.IndexURL, UserTokens: u.UserTokens,
 		AutoLeech: u.AutoLeech, AutoLeechSet: u.AutoLeechSet, AutoFlags: u.AutoFlags, AutoCapName: u.AutoCapName,
+		WMOn: u.WMOn, WMSet: u.WMSet, WMText: u.WMText, WMLogo: u.WMLogo, WMPos: u.WMPos, WMSize: u.WMSize, WMOpacity: u.WMOpacity,
 	}
 	if u.CustomThumb != "" {
 		if b := u.ThumbData; len(b) > 0 {
@@ -111,6 +119,8 @@ func applyPrefs(u *types.UserSettings, p userPrefs) {
 	u.SplitSize, u.EqualSplits, u.MediaGroup, u.AsDoc = p.SplitSize, p.EqualSplits, p.MediaGroup, p.AsDoc
 	u.DumpChatID, u.Metadata, u.FFmpegCommands = p.DumpChatID, p.Metadata, p.FFmpegCommands
 	u.AutoLeech, u.AutoLeechSet, u.AutoFlags, u.AutoCapName = p.AutoLeech, p.AutoLeechSet, p.AutoFlags, p.AutoCapName
+	u.WMOn, u.WMSet, u.WMText, u.WMLogo = p.WMOn, p.WMSet, p.WMText, p.WMLogo
+	u.WMPos, u.WMSize, u.WMOpacity = p.WMPos, p.WMSize, p.WMOpacity
 	u.AutoThumb, u.AutoThumbSet, u.BotPM, u.MirrorHost = p.AutoThumb, p.AutoThumbSet, p.BotPM, p.MirrorHost
 	u.ExcludedExts, u.MediaInfo, u.MediaInfoSet = p.ExcludedExts, p.MediaInfo, p.MediaInfoSet
 	u.MediaStore, u.MediaStoreSet, u.Screenshots, u.SampleSec = p.MediaStore, p.MediaStoreSet, p.Screenshots, p.SampleSec

@@ -697,6 +697,11 @@ func privateFileKnown(name string) bool {
 	return false
 }
 
+// privateFileDeletable: config.env never (the bot's token, API and database are in it).
+func privateFileDeletable(name string) bool {
+	return name != "config.env" && privateFileKnown(name)
+}
+
 // deletePrivateFile: from the disk and the database, and the bot stops using it at once.
 func deletePrivateFile(name string) error {
 	err := os.Remove(name)
@@ -722,7 +727,9 @@ func (m *BotSettingsModule) buildPrivateMenu() (string, *telegram.ButtonMaker) {
 		mark := "✘"
 		if _, err := os.Stat(f[0]); err == nil {
 			mark = "✓"
-			btn.IButton("🗑 "+f[0], "botset pfdel "+f[0])
+			if privateFileDeletable(f[0]) {
+				btn.IButton("🗑 "+f[0], "botset pfdel "+f[0])
+			}
 		}
 		pre := "┠"
 		if i == 0 {
@@ -953,7 +960,7 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
 
 	case "pfdel", "pfdely": // 🗑 a private file, then ✓ Yes
-		if len(parts) < 3 || !privateFileKnown(parts[2]) {
+		if len(parts) < 3 || !privateFileDeletable(parts[2]) {
 			return
 		}
 		name := parts[2]

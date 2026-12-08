@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"azml-go/config"
+	"azml-go/helper/downloader"
 	"azml-go/helper/ext"
 	"azml-go/helper/telegram"
 	"azml-go/helper/uploader"
@@ -677,19 +678,63 @@ func (m *BotSettingsModule) buildAriaMenu() (string, *telegram.ButtonMaker) {
 	return text, btn
 }
 
-func (m *BotSettingsModule) buildPrivateMenu() (string, *telegram.ButtonMaker) {
-	text := fmt.Sprintf("㊂ <b><u>%s :</u></b>\n\n"+
-		"<i>Send any of these private files as a document directly to the bot:</i>\n\n"+
-		"<blockquote><b>╭</b> <code>token.pickle</code> — Google Drive OAuth token (automatically loaded)\n"+
-		"┠ <code>config.env</code> — Bot environment variables (auto reloaded)\n"+
-		"┠ <code>cookies.txt</code> — Netscape cookies for yt-dlp & aria2c\n"+
-		"┠ <code>shorteners.txt</code> — Multi-shortener routing file (auto reloaded)\n"+
-		"<b>╰</b> <code>accounts.zip</code> — Service accounts archive</blockquote>\n\n"+
-		"<b>Automatic Processing:</b>\n"+
-		"When you share <code>token.pickle</code> or <code>shorteners.txt</code> to the bot, they are automatically saved and reloaded immediately.",
-		"Private Files")
+// the private files of Private Files, with what each is for.
+var privateFileList = [][2]string{
+	{"token.pickle", "Google Drive OAuth token"},
+	{"rclone.conf", "RClone remotes (RCLONE_PATH)"},
+	{"config.env", "Bot environment variables"},
+	{"cookies.txt", "Netscape cookies for yt-dlp & aria2c"},
+	{"shorteners.txt", "Multi-shortener routing file"},
+	{"accounts.zip", "Service accounts archive"},
+}
 
+func privateFileKnown(name string) bool {
+	for _, f := range privateFileList {
+		if f[0] == name {
+			return true
+		}
+	}
+	return false
+}
+
+// deletePrivateFile: from the disk and the database, and the bot stops using it at once.
+func deletePrivateFile(name string) error {
+	err := os.Remove(name)
+	if db := ext.GetDB(); db != nil {
+		_ = db.DeleteBotSetting("_FILE_" + name)
+	}
+	switch name {
+	case "token.pickle":
+		_ = downloader.GetGDriveClient().LoadCredentials("token.pickle") // no file: no credentials
+	case "shorteners.txt":
+		ext.LoadShorteners()
+	}
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
+}
+
+func (m *BotSettingsModule) buildPrivateMenu() (string, *telegram.ButtonMaker) {
+	text := "㊂ <b><u>Private Files :</u></b>\n\n<blockquote>"
 	btn := telegram.NewButtonMaker()
+	for i, f := range privateFileList {
+		mark := "✘"
+		if _, err := os.Stat(f[0]); err == nil {
+			mark = "✓"
+			btn.IButton("🗑 "+f[0], "botset pfdel "+f[0])
+		}
+		pre := "┠"
+		if i == 0 {
+			pre = "<b>╭</b>"
+		} else if i == len(privateFileList)-1 {
+			pre = "<b>╰</b>"
+		}
+		text += fmt.Sprintf("%s %s <code>%s</code> — %s\n", pre, mark, f[0], f[1])
+	}
+	text = strings.TrimSuffix(text, "\n") + "</blockquote>\n\n" +
+		"<i>➲ To add or replace a file, send it as a document to the bot.\n➲ To delete one, press its 🗑 button.</i>"
+	btn.Row()
 	btn.IButtonStyled("◀️", "botset back", "primary")
 	btn.IButtonStyled("❌", "botset close", "danger")
 	btn.Row()
@@ -906,6 +951,29 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 		text, btn := m.buildPrivateMenu()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+
+	case "pfdel", "pfdely": // 🗑 a private file, then ✓ Yes
+		if len(parts) < 3 || !privateFileKnown(parts[2]) {
+			return
+		}
+		name := parts[2]
+		if action == "pfdel" {
+			text := fmt.Sprintf("㊂ <b><u>Private Files :</u></b>\n\n<blockquote><b>➲ Delete <code>%s</code>?</b>\nIt is removed from the bot and its database.</blockquote>", name)
+			btn := telegram.NewButtonMaker()
+			btn.IButtonStyled("✓ Yes", "botset pfdely "+name, "danger")
+			btn.IButtonStyled("✘ No", "botset private", "primary")
+			btn.Row()
+			_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+			_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+			return
+		}
+		if err := deletePrivateFile(name); err != nil {
+			_ = m.sender.AnswerCallback(ctx, queryID, "Error: "+err.Error(), true)
+			return
+		}
+		text, btn := m.buildPrivateMenu()
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+		_ = m.sender.AnswerCallback(ctx, queryID, name+" deleted!", false)
 
 	case "shortener":
 		text, btn := m.buildShortenerMenu()

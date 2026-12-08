@@ -28,7 +28,7 @@ var (
 // IsHostDDL says if the link is from a host whose download link the bot finds by itself
 func IsHostDDL(link string) bool {
 	return gdflixLinkRe.MatchString(link) || hubcloudLinkRe.MatchString(link) || hubdriveLinkRe.MatchString(link) ||
-		driveseedRe.MatchString(link)
+		driveseedRe.MatchString(link) || mixdropRe.MatchString(link)
 }
 
 func hostGet(link, referer string, follow bool) (*http.Response, string, error) {

@@ -390,6 +390,10 @@ func (a *Aria2RPCClient) AddURIWith(link, downloadDir, filename string, headers 
 	if filename != "" {
 		opts["out"] = filename
 	}
+	if strings.Contains(link, ".mxcontent.net/") && !hasUA(headers) {
+		// MixDrop's files: 403 to aria2's own User-Agent, only a browser one
+		headers = append(headers, "User-Agent: "+BrowserUA)
+	}
 	if len(headers) > 0 {
 		opts["header"] = headers
 	}
@@ -793,4 +797,16 @@ func (t *Aria2DownloadTask) Peers() (seeders, leechers int, ok bool) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 	return t.seeders, t.leechers, t.isTorrent
+}
+
+// BrowserUA: a full browser User-Agent (some hosts refuse anything else).
+const BrowserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+func hasUA(headers []string) bool {
+	for _, h := range headers {
+		if strings.HasPrefix(strings.ToLower(h), "user-agent:") {
+			return true
+		}
+	}
+	return false
 }

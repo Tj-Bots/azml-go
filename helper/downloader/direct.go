@@ -61,7 +61,7 @@ func (d *DirectDownloader) Download(ctx context.Context, link, outPath string, o
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+	req.Header.Set("User-Agent", BrowserUA)
 
 	resp, err := d.client.Do(req)
 	if err != nil {

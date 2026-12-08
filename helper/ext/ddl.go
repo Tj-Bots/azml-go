@@ -143,6 +143,10 @@ func GenerateDirectLink(rawURL string) (string, error) {
 		return extractHubCloud(rawURL)
 	}
 
+	if mixdropRe.MatchString(rawURL) {
+		return extractMixdrop(rawURL)
+	}
+
 	// GoFile
 	if strings.Contains(host, "gofile.io") {
 		return extractGofileLink(rawURL)

@@ -40,9 +40,9 @@ func (m *HelpModule) getStartText() string {
 	if config.Get().DisableTorrents {
 		what = "direct links, Mega, and Telegram files"
 	}
-	return "<i>This bot downloads and leeches " + what + " straight back to Telegram.</i>\n\n" +
+	return "<blockquote><i>This bot downloads and leeches " + what + " straight back to Telegram.</i>\n\n" +
 		"<i>Type " + telegram.Cmd("help") + " to see the available commands.</i>\n\n" +
-		"<blockquote><b>Powered by <a href=\"https://t.me/TJ_Bots\">TJ Bots</a></b></blockquote>"
+		"<b>⌬ Powered by <a href=\"https://t.me/TJ_Bots\">TJ Bots</a></b></blockquote>"
 }
 
 func (m *HelpModule) getStartButtons(uid int64) *telegram.ButtonMaker {

@@ -136,21 +136,32 @@ func main() {
 		snapshot := strings.Join(snap, "\n")
 		oldSnapshot, _ := db.GetBotSetting("_DEPLOY_CONFIG")
 		if oldSnapshot != "" && oldSnapshot != snapshot {
-			log.Printf("[DB] Deploy variables changed: using them, the /bs values are not restored")
-			_ = db.SaveBotSetting("_DEPLOY_CONFIG", snapshot)
-			for _, k := range config.AllKeys() { // the old /bs values must not come back next time
-				if !config.IsCoreKey(k) && !strings.HasPrefix(k, "UPSTREAM_") {
-					_ = db.DeleteBotSetting(k)
+			// only the variables that changed in the deploy win over their /bs value; the
+			// others keep it (a new app changes BASE_URL: that must not wipe all of /bs)
+			oldDeploy := map[string]string{}
+			for _, line := range strings.Split(oldSnapshot, "\n") {
+				if k, v, ok := strings.Cut(line, "="); ok {
+					oldDeploy[k] = v
 				}
 			}
-			// UPSTREAM_* stay in the database, but a new deploy value replaces the old one there:
-			// else the next start (after BootUpdate) restores the old branch over the deploy one
+			var changed []string
+			for _, k := range config.AllKeys() {
+				if oldDeploy[k] != deployEnv[k] {
+					changed = append(changed, k)
+					if !config.IsCoreKey(k) {
+						_ = db.DeleteBotSetting(k) // UPSTREAM_* too: the deploy value is saved below
+					}
+				}
+			}
 			for _, k := range []string{"UPSTREAM_REPO", "UPSTREAM_BRANCH"} {
 				if v := deployEnv[k]; v != "" {
 					_ = db.SaveBotSetting(k, v)
 				}
 			}
-		} else if dbSettings, err := db.LoadAllBotSettings(); err == nil && len(dbSettings) > 0 {
+			log.Printf("[DB] Deploy variables changed (%s): they win over their /bs values", strings.Join(changed, ", "))
+			_ = db.SaveBotSetting("_DEPLOY_CONFIG", snapshot)
+		}
+		if dbSettings, err := db.LoadAllBotSettings(); err == nil && len(dbSettings) > 0 {
 			if oldSnapshot == "" {
 				_ = db.SaveBotSetting("_DEPLOY_CONFIG", snapshot)
 			}

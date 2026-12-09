@@ -289,7 +289,7 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		sb.WriteString(fmt.Sprintf("┠ <b>Engine:</b> %s\n", telegram.EscapeHTML(engine)))
 		sb.WriteString(fmt.Sprintf("┠ <b>Mode:</b> %s\n", telegram.EscapeHTML(inMode))) // like the Python bot: #Leech | #Aria2
 		sb.WriteString(fmt.Sprintf("┠ <b>User:</b> <code>%s</code>\n", telegram.EscapeHTML(user)))
-		sb.WriteString(fmt.Sprintf("<b>╰</b> /c%s_%s%s\n\n", telegram.EscapeHTML(telegram.Suffix()), telegram.EscapeHTML(t.GID()), qClose))
+		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>Cancel:</b> /c%s_%s%s\n\n", telegram.EscapeHTML(telegram.Suffix()), telegram.EscapeHTML(t.GID()), qClose))
 	}
 
 	mem := GetMemoryStats()

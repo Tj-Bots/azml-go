@@ -15,3 +15,11 @@ func TestRichStatus(t *testing.T) {
 		t.Fatalf("bad rich: %s", r)
 	}
 }
+
+func TestRichStatusWithCancelLabel(t *testing.T) {
+	plain := "<blockquote><b>╭</b> <b>Name:</b> <code>a</code>\n<b>╰</b> <b>Cancel:</b> /c2_fc4434</blockquote>\n\n⌬ <b><i>Bot Stats</i></b>"
+	r := richStatus(plain)
+	if strings.Contains(r, "/c2_") || strings.Contains(r, "Cancel:") {
+		t.Fatalf("the cancel line was not turned into a button: %s", r)
+	}
+}

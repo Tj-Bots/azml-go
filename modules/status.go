@@ -37,6 +37,18 @@ type StatusModule struct {
 	mu             sync.RWMutex
 	updMu          sync.Mutex // UpdateAllMessages one at a time
 	stopTicker     chan struct{}
+	userMap        *types.SafeUserMap // sudo users may answer the cancel question of any task
+}
+
+// SetUserMap: lets sudo users confirm /c on tasks of other users (set by the cancel module)
+func (m *StatusModule) SetUserMap(u *types.SafeUserMap) { m.userMap = u }
+
+// notTaskOwner: true if the presser is neither the task's user, the owner nor a sudo user
+func (m *StatusModule) notTaskOwner(fromUID int64, task types.DownloadTask) bool {
+	if fromUID == 0 || task.UserID() == 0 || task.UserID() == fromUID || telegram.IsOwner(fromUID) {
+		return false
+	}
+	return m.userMap == nil || !telegram.IsSudo(fromUID, m.userMap)
 }
 
 func NewStatusModule(sender *telegram.MessageSender) *StatusModule {
@@ -313,21 +325,11 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 			gid := parts[2]
 			task := m.taskMgr.GetTask(gid)
 			if task != nil {
-				if fromUID != 0 && task.UserID() != 0 && task.UserID() != fromUID && !telegram.IsOwner(fromUID) {
+				if m.notTaskOwner(fromUID, task) {
 					_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
 					return
 				}
-				// ask first: a message only the presser sees (ephemeral), else a normal one
-				q := telegram.NewButtonMaker()
-				q.IButtonStyled("✓ Yes, Cancel", "status ycancel "+gid, "danger")
-				q.IButtonStyled("✘ No", "status ncancel "+gid, "primary")
-				q.Row()
-				text := fmt.Sprintf("%s\n<b>Cancel this task?</b>\n<code>%s</code>", taskUserTag(task), telegram.EscapeHTML(task.Name()))
-				// a normal message (an ephemeral one could not be deleted): only the task's user can
-				// press it, it goes away after the answer or after 30 seconds
-				if id, err := m.sender.SendMessageWithButtons(ctx, peer, text, msgID, q, 2); err == nil && id > 0 {
-					m.sender.AutoDeleteMessage(peer, id, 30)
-				}
+				m.AskCancel(ctx, peer, msgID, task)
 				_ = m.sender.AnswerCallback(ctx, queryID, "", false)
 				return
 			}
@@ -337,7 +339,7 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 
 	case "ncancel":
 		if len(parts) >= 3 {
-			if t := m.taskMgr.GetTask(parts[2]); t != nil && fromUID != 0 && t.UserID() != fromUID && !telegram.IsOwner(fromUID) {
+			if t := m.taskMgr.GetTask(parts[2]); t != nil && m.notTaskOwner(fromUID, t) {
 				_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
 				return
 			}
@@ -351,7 +353,7 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 			gid := parts[2]
 			task := m.taskMgr.GetTask(gid)
 			if task != nil {
-				if fromUID != 0 && task.UserID() != 0 && task.UserID() != fromUID && !telegram.IsOwner(fromUID) {
+				if m.notTaskOwner(fromUID, task) {
 					_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
 					return
 				}
@@ -750,6 +752,21 @@ func (m *StatusModule) editStatusID(ctx context.Context, peer tg.InputPeerClass,
 }
 
 // taskUserTag: @username of the task's user, else his name as a mention.
+// AskCancel: "Cancel this task?" with Yes / No, for the Cancel Task button and the /c command.
+// A normal message (an ephemeral one could not be deleted): only the task's user can press it,
+// it goes away after the answer or after 30 seconds.
+func (m *StatusModule) AskCancel(ctx context.Context, peer tg.InputPeerClass, replyTo int, task types.DownloadTask) {
+	gid := task.GID()
+	q := telegram.NewButtonMaker()
+	q.IButtonStyled("✓ Yes, Cancel", "status ycancel "+gid, "danger")
+	q.IButtonStyled("✘ No", "status ncancel "+gid, "primary")
+	q.Row()
+	text := fmt.Sprintf("%s\n<b>Cancel this task?</b>\n<code>%s</code>", taskUserTag(task), telegram.EscapeHTML(task.Name()))
+	if id, err := m.sender.SendMessageWithButtons(ctx, peer, text, replyTo, q, 2); err == nil && id > 0 {
+		m.sender.AutoDeleteMessage(peer, id, 30)
+	}
+}
+
 func taskUserTag(t interface {
 	UserID() int64
 }) string {

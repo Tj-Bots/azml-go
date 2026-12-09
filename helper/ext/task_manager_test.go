@@ -61,3 +61,16 @@ func TestNewTaskGIDShort(t *testing.T) {
 		t.Fatalf("expected 6 hex chars without user id, got %q", g)
 	}
 }
+
+func TestCommandMessageLink(t *testing.T) {
+	u := NewUnifiedTask("abc123", "f.mkv", 1, -1001234567890, 5, 1, nil)
+	u.SetCommandMessage(-1001234567890, 42)
+	if got := u.StatusCommandLink(); got != "https://t.me/c/1234567890/42" {
+		t.Fatalf("link: %q", got)
+	}
+	p := NewUnifiedTask("p1", "f.mkv", 1, 123456, 5, 1, nil)
+	p.SetCommandMessage(123456, 42)
+	if p.StatusCommandLink() != "" {
+		t.Fatal("a private chat has no link")
+	}
+}

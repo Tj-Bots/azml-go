@@ -277,7 +277,17 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		if p, n := QueuePosition(t.GID(), t.Status()); p > 0 { // its place in the queue
 			statusText += fmt.Sprintf(" (#%d of %d)", p, n)
 		}
-		sb.WriteString(fmt.Sprintf("┠ <b>Status:</b> <i>%s</i>\n", telegram.EscapeHTML(statusText)))
+		statusHTML := telegram.EscapeHTML(statusText)
+		// with AUTO_DELETE_MESSAGE_DURATION off the command stays: the status word links to it
+		// (like WZML-X)
+		if config.Get().AutoDeleteMessageDuration <= 0 {
+			if lt, ok := t.(interface{ StatusCommandLink() string }); ok {
+				if link := lt.StatusCommandLink(); link != "" {
+					statusHTML = fmt.Sprintf("<a href=\"%s\">%s</a>", link, statusHTML)
+				}
+			}
+		}
+		sb.WriteString(fmt.Sprintf("┠ <b>Status:</b> <i>%s</i>\n", statusHTML))
 		sb.WriteString(fmt.Sprintf("┠ <b>Processed:</b> %s of %s\n", GetReadableFileSize(t.DownloadedBytes()), GetReadableFileSize(t.Size())))
 		sb.WriteString(fmt.Sprintf("┠ <b>Speed:</b> %s/s\n", GetReadableFileSize(int64(t.Speed()))))
 		sb.WriteString(fmt.Sprintf("┠ <b>ETA:</b> %s | <b>Elapsed:</b> %s\n", telegram.EscapeHTML(t.ETA()), telegram.EscapeHTML(elapsed)))
@@ -409,6 +419,7 @@ func (q *QueueTask) Cancel() error {
 
 // UnifiedTask tracks the entire lifecycle of a leech task across all phases
 type UnifiedTask struct {
+	cmdLink    string // t.me link of the command message (supergroups), "" if none
 	gid        string
 	name       string
 	username   string
@@ -513,6 +524,23 @@ func (u *UnifiedTask) StatusSenderName() string {
 	defer u.mu.RUnlock()
 	return u.senderName
 }
+func (u *UnifiedTask) StatusCommandLink() string {
+	u.mu.RLock()
+	defer u.mu.RUnlock()
+	return u.cmdLink
+}
+
+// SetCommandMessage remembers the user's command message, for the link on the Status word
+func (u *UnifiedTask) SetCommandMessage(chatID int64, msgID int) {
+	const supergroupBase = -1000000000000
+	if msgID <= 0 || chatID >= supergroupBase {
+		return // a private chat or a small group has no t.me link
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.cmdLink = fmt.Sprintf("https://t.me/c/%d/%d", -(chatID - supergroupBase), msgID)
+}
+
 func (u *UnifiedTask) StatusInputMode() string {
 	u.mu.RLock()
 	defer u.mu.RUnlock()

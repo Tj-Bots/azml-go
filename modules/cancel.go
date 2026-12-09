@@ -21,6 +21,9 @@ type CancelModule struct {
 }
 
 func NewCancelModule(sender *telegram.MessageSender, userMap *types.SafeUserMap, statusMod *StatusModule) *CancelModule {
+	if statusMod != nil {
+		statusMod.SetUserMap(userMap)
+	}
 	return &CancelModule{
 		sender:    sender,
 		taskMgr:   ext.GetTaskManager(),
@@ -82,23 +85,14 @@ func (m *CancelModule) HandleCancel(ctx context.Context, peer tg.InputPeerClass,
 		return
 	}
 
+	// ask first (Yes / No, like the Cancel Task button): a command is easy to tap by mistake
+	if m.statusMod != nil {
+		m.statusMod.AskCancel(ctx, peer, msg.MessageID, task)
+		m.sender.AutoDeleteMessage(peer, msg.MessageID, 30)
+		return
+	}
 	_ = task.Cancel()
 	m.taskMgr.RemoveTask(gid)
-
-	// Send confirmation and cleanup status asynchronously so HandleCancel returns immediately
-	go func() {
-		bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		// the task itself answers "Download Stopped!" (like the Python bot); the command goes
-		_ = m.sender.DeleteMessage(bgCtx, peer, []int{msg.MessageID})
-		if m.statusMod != nil {
-			if m.taskMgr.Count() == 0 {
-				m.statusMod.DeleteAllMessages(bgCtx)
-			} else {
-				m.statusMod.UpdateAllMessages(bgCtx, true)
-			}
-		}
-	}()
 }
 
 // HandleForceStart: /fs gid (or a reply to the task): a queued task starts now. Owner and sudo only.

@@ -506,6 +506,7 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 
 	uTask := ext.NewUnifiedTask(taskUID, displayName, msg.FileSize, msg.ChatID, msg.UserID, notifyID, cancel)
 	uTask.SetStatusDisplay(msg.Username, msg.SenderName, pythonMode("", opt))
+	uTask.SetCommandMessage(msg.ChatID, msg.MessageID)
 	m.taskMgr.AddTask(uTask)
 	// INCOMPLETE_TASK_NOTIFIER: remembered until the task ends (a restart leaves it in the DB)
 	ext.DB.SaveRunningTask(ext.RunningTask{ID: taskUID, ChatID: msg.ChatID, MessageID: msg.MessageID, UserID: msg.UserID, User: msg.SenderName, Name: displayName})

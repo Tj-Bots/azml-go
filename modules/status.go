@@ -329,7 +329,7 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 					_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
 					return
 				}
-				m.AskCancel(ctx, peer, msgID, task)
+				m.AskCancel(ctx, peer, 0, task)
 				_ = m.sender.AnswerCallback(ctx, queryID, "", false)
 				return
 			}
@@ -345,7 +345,7 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 			}
 		}
 		_ = m.sender.AnswerCallback(ctx, queryID, "The task goes on.", false)
-		_ = m.sender.DeleteMessage(ctx, peer, []int{msgID})
+		m.sender.DeleteWithCommand(ctx, peer, msgID)
 		return
 
 	case "ycancel":
@@ -357,7 +357,7 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 					_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
 					return
 				}
-				_ = m.sender.DeleteMessage(ctx, peer, []int{msgID})
+				m.sender.DeleteWithCommand(ctx, peer, msgID)
 				_ = task.Cancel()
 				m.taskMgr.RemoveTask(gid)
 				_ = m.sender.AnswerCallback(ctx, queryID, "× Task Cancelled!", false)
@@ -368,7 +368,7 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 				}
 				return
 			}
-			_ = m.sender.DeleteMessage(ctx, peer, []int{msgID})
+			m.sender.DeleteWithCommand(ctx, peer, msgID)
 			_ = m.sender.AnswerCallback(ctx, queryID, "Task already finished or not found!", true)
 			return
 		}
@@ -753,18 +753,32 @@ func (m *StatusModule) editStatusID(ctx context.Context, peer tg.InputPeerClass,
 
 // taskUserTag: @username of the task's user, else his name as a mention.
 // AskCancel: "Cancel this task?" with Yes / No, for the Cancel Task button and the /c command.
-// A normal message (an ephemeral one could not be deleted): only the task's user can press it,
-// it goes away after the answer or after 30 seconds.
-func (m *StatusModule) AskCancel(ctx context.Context, peer tg.InputPeerClass, replyTo int, task types.DownloadTask) {
+// A normal message (an ephemeral one could not be deleted): only the task's user (or owner/sudo)
+// can press it. cmdMsgID is the user's /c command: the question replies to it and both go away
+// together (after the answer or 30 seconds). From the button cmdMsgID is 0: the question replies
+// to nothing, so deleting it can never take the status message with it.
+func (m *StatusModule) AskCancel(ctx context.Context, peer tg.InputPeerClass, cmdMsgID int, task types.DownloadTask) {
 	gid := task.GID()
 	q := telegram.NewButtonMaker()
 	q.IButtonStyled("✓ Yes, Cancel", "status ycancel "+gid, "danger")
 	q.IButtonStyled("✘ No", "status ncancel "+gid, "primary")
 	q.Row()
 	text := fmt.Sprintf("%s\n<b>Cancel this task?</b>\n<code>%s</code>", taskUserTag(task), telegram.EscapeHTML(task.Name()))
-	if id, err := m.sender.SendMessageWithButtons(ctx, peer, text, replyTo, q, 2); err == nil && id > 0 {
-		m.sender.AutoDeleteMessage(peer, id, 30)
+	id, err := m.sender.SendMessageWithButtons(ctx, peer, text, cmdMsgID, q, 2)
+	if err != nil || id <= 0 {
+		return
 	}
+	if cmdMsgID <= 0 {
+		m.sender.AutoDeleteMessage(peer, id, 30)
+		return
+	}
+	go func() {
+		time.Sleep(30 * time.Second)
+		c, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = m.sender.DeleteMessage(c, peer, []int{id})
+		_ = m.sender.DeleteMessage(c, peer, []int{cmdMsgID})
+	}()
 }
 
 func taskUserTag(t interface {

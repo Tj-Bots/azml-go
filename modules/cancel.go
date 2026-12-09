@@ -88,7 +88,6 @@ func (m *CancelModule) HandleCancel(ctx context.Context, peer tg.InputPeerClass,
 	// ask first (Yes / No, like the Cancel Task button): a command is easy to tap by mistake
 	if m.statusMod != nil {
 		m.statusMod.AskCancel(ctx, peer, msg.MessageID, task)
-		m.sender.AutoDeleteMessage(peer, msg.MessageID, 30)
 		return
 	}
 	_ = task.Cancel()

@@ -483,7 +483,7 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		}
 	}
 
-	taskUID := fmt.Sprintf("%d_%s", msg.UserID, ext.RandomHex(3))
+	taskUID := ext.NewTaskGID()
 
 	displayName := opt.CustomName
 	if displayName == "" {

@@ -95,6 +95,18 @@ func (m *TaskManager) RemoveTask(gid string) {
 	delete(m.tasks, gid)
 }
 
+// NewTaskGID: a short task id for /c<suffix>_<id> (and /cancel<suffix>_<id>), 6 hex chars,
+// drawn again if a running task already has it
+func NewTaskGID() string {
+	for i := 0; i < 20; i++ {
+		g := RandomHex(3)
+		if GetTaskManager().GetTask(g) == nil {
+			return g
+		}
+	}
+	return RandomHex(5)
+}
+
 func (m *TaskManager) GetTask(gid string) types.DownloadTask {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -277,7 +289,7 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		sb.WriteString(fmt.Sprintf("┠ <b>Engine:</b> %s\n", telegram.EscapeHTML(engine)))
 		sb.WriteString(fmt.Sprintf("┠ <b>Mode:</b> %s\n", telegram.EscapeHTML(inMode))) // like the Python bot: #Leech | #Aria2
 		sb.WriteString(fmt.Sprintf("┠ <b>User:</b> <code>%s</code>\n", telegram.EscapeHTML(user)))
-		sb.WriteString(fmt.Sprintf("<b>╰</b> /cancel%s_%s%s\n\n", telegram.EscapeHTML(telegram.Suffix()), telegram.EscapeHTML(t.GID()), qClose))
+		sb.WriteString(fmt.Sprintf("<b>╰</b> /c%s_%s%s\n\n", telegram.EscapeHTML(telegram.Suffix()), telegram.EscapeHTML(t.GID()), qClose))
 	}
 
 	mem := GetMemoryStats()

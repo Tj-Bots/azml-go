@@ -713,7 +713,7 @@ func richUnsupported(err error) bool {
 	return true
 }
 
-var cancelLineRe = regexp.MustCompile(`<b>╰</b> /cancel[^_\s]*_([^\s<]+)(</blockquote>)?\n*`)
+var cancelLineRe = regexp.MustCompile(`<b>╰</b> /c(?:ancel)?[^_\s]*_([^\s<]+)(</blockquote>)?\n*`)
 
 // richStatus: the plain status with a Cancel button inside every task and a line between tasks.
 func richStatus(text string) string {

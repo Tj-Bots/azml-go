@@ -65,7 +65,7 @@ func (m *CancelModule) HandleCancel(ctx context.Context, peer tg.InputPeerClass,
 	}
 
 	if gid == "" {
-		reply := fmt.Sprintf("Reply to an active Command message which was used to start the download or send <code>/cancel%s_GID</code> to cancel it!", telegram.Suffix())
+		reply := fmt.Sprintf("Reply to an active Command message which was used to start the download or send <code>/c%s_GID</code> to cancel it!", telegram.Suffix())
 		m.replyAndVanish(peer, msg, reply)
 		return
 	}

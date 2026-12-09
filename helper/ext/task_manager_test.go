@@ -23,7 +23,7 @@ func TestBuildStatusMessageUsesLeechStatusLayout(t *testing.T) {
 		"Engine:</b> Aria2c",
 		"User:</b> <code>@xyzasa44</code>",
 		"Mode:</b> #leech",
-		"/cancel_8861026839_ccb0ca",
+		"/c_8861026839_ccb0ca",
 		"⌬ <b><i>Bot Stats</i></b>\n<blockquote><b>╭</b> <b>Active Tasks:</b> 1",
 		"<b>Ram:</b>",
 		"<b>Cpu:</b>",
@@ -52,5 +52,12 @@ func TestBuildStatusMessageEscapesTaskName(t *testing.T) {
 	}
 	if !strings.Contains(message, "User &amp; Name") {
 		t.Fatalf("expected escaped sender name in status message, got:\n%s", message)
+	}
+}
+
+func TestNewTaskGIDShort(t *testing.T) {
+	g := NewTaskGID()
+	if len(g) != 6 || strings.Contains(g, "_") {
+		t.Fatalf("expected 6 hex chars without user id, got %q", g)
 	}
 }

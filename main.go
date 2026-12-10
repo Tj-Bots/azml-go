@@ -177,6 +177,26 @@ func main() {
 				delete(dbSettings, "ENABLE_FFMPEG_CMDS")
 				_ = db.DeleteBotSetting("ENABLE_FFMPEG_CMDS")
 			}
+			// one-time move of USER_SESSION_STRING out of the database (to be removed in the next
+			// version): into the Heroku config vars when HEROKU_API_KEY / HEROKU_APP_NAME are set,
+			// and the database copy is deleted. Without them it stays, and keeps working.
+			if v := strings.TrimSpace(dbSettings["USER_SESSION_STRING"]); v != "" {
+				envHas := strings.TrimSpace(os.Getenv("USER_SESSION_STRING")) != ""
+				if envHas {
+					_ = db.DeleteBotSetting("USER_SESSION_STRING")
+					delete(dbSettings, "USER_SESSION_STRING") // the deploy value wins
+					log.Println("[DB] USER_SESSION_STRING deleted from the database (the Heroku variable is used)")
+				} else if ext.HerokuConfigAvailable() {
+					if err := ext.SetHerokuConfig("USER_SESSION_STRING", v); err != nil {
+						log.Printf("[DB] Could not move USER_SESSION_STRING to Heroku (%v): it stays in the database", err)
+					} else {
+						_ = db.DeleteBotSetting("USER_SESSION_STRING")
+						log.Println("[DB] USER_SESSION_STRING moved to the Heroku config vars and deleted from the database")
+					}
+				} else {
+					log.Println("[DB] USER_SESSION_STRING is still in the database: set HEROKU_API_KEY and HEROKU_APP_NAME (or the variable itself) to move it")
+				}
+			}
 			for k, v := range dbSettings {
 				// the core variables come only from the deploy; any other value (also an empty
 				// one from Reset) wins over it, like the Python bot

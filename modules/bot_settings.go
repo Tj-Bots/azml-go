@@ -320,7 +320,15 @@ func (m *BotSettingsModule) HandleBotSettings(ctx context.Context, peer tg.Input
 				_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("× <b>Failed to set USER_SESSION_STRING:</b> <code>%v</code>", err), msg.MessageID, nil)
 				return
 			}
-			_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("✓ <b>USER_SESSION_STRING</b> set successfully as @%s (ID: %d)! Premium: %v\n<i>Not saved in the database: set USER_SESSION_STRING in the host (Heroku config) to keep it after a restart.</i>", uname, uid, isPrem), msg.MessageID, nil)
+			note := "\n<i>Not saved in the database: set USER_SESSION_STRING in the host (Heroku config) to keep it after a restart.</i>"
+			if ext.HerokuConfigAvailable() {
+				if hErr := ext.SetHerokuConfig("USER_SESSION_STRING", val); hErr != nil {
+					note = fmt.Sprintf("\n<i>Could not save it in Heroku: %v</i>", telegram.EscapeHTML(hErr.Error()))
+				} else {
+					note = "\n<i>Saved in the Heroku config vars (not in the database). The bot restarts now.</i>"
+				}
+			}
+			_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("✓ <b>USER_SESSION_STRING</b> set successfully as @%s (ID: %d)! Premium: %v%s", uname, uid, isPrem, note), msg.MessageID, nil)
 			return
 		}
 		if key == "DUMP_CHAT_ID" || key == "LEECH_LOG_ID" { // one channel (see config.syncLogDump)
@@ -565,8 +573,9 @@ func (m *BotSettingsModule) HandleSessionValue(ctx context.Context, peer tg.Inpu
 				return
 			}
 
+			hNote := persistSessionNote(val)
 			successMsg := fmt.Sprintf("\n\n✓ <b>User Session connected!</b>\n<blockquote><b>╭</b> <b>User:</b> @%s (ID: %d)\n┠ <b>Premium:</b> %v\n┠ <b>Max Split:</b> %s\n<b>╰</b> <b>Upload Flow:</b> <code>User String ➔ Dump Channel ➔ User DM</code></blockquote>",
-				uname, uid, isPrem, ext.GetReadableFileSize(config.GetMaxSplitSize()))
+				uname, uid, isPrem, ext.GetReadableFileSize(config.GetMaxSplitSize())) + hNote
 
 			if page == -2 {
 				text, btn := m.buildSessionMenu()
@@ -871,6 +880,9 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 			}
 			if key == "USER_SESSION_STRING" && m.userSessionReloader != nil {
 				_, _, _, _ = m.userSessionReloader(ctx, "")
+				if ext.HerokuConfigAvailable() {
+					_ = ext.SetHerokuConfig("USER_SESSION_STRING", "")
+				}
 			} else {
 				_ = config.UpdateConfigVar(key, defVal)
 			}
@@ -928,6 +940,9 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 
 	case "resetsession":
 		ext.ClearPendingBotSettingSession(fromUID)
+		if ext.HerokuConfigAvailable() {
+			_ = ext.SetHerokuConfig("USER_SESSION_STRING", "")
+		}
 		if m.userSessionReloader != nil {
 			_, _, _, _ = m.userSessionReloader(ctx, "")
 		} else {
@@ -1163,4 +1178,17 @@ func isTrueValue(v string) bool {
 		return true
 	}
 	return false
+}
+
+// persistSessionNote: the session never goes to the database; with HEROKU_API_KEY and
+// HEROKU_APP_NAME it is saved in the Heroku config vars (the dyno restarts). Gives a line for the
+// message ("" - then it is already in the text).
+func persistSessionNote(val string) string {
+	if !ext.HerokuConfigAvailable() {
+		return "\n\n<i>Not saved in the database. To keep it after a restart: set USER_SESSION_STRING in Heroku, or add HEROKU_API_KEY and HEROKU_APP_NAME to save it from here.</i>"
+	}
+	if err := ext.SetHerokuConfig("USER_SESSION_STRING", val); err != nil {
+		return "\n\n<i>Could not save it in Heroku: " + telegram.EscapeHTML(err.Error()) + "</i>"
+	}
+	return "\n\n<i>Saved in the Heroku config vars (not in the database). The bot restarts now.</i>"
 }

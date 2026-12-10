@@ -2228,11 +2228,7 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	if msg.Username == "" {
 		userTag = fmt.Sprintf("<a href=\"tg://user?id=%d\">%s</a>", msg.UserID, telegram.EscapeHTML(msg.SenderName))
 	}
-	qOpen, qClose := "<blockquote>", "</blockquote>"
-	if !cfg.StatusQuote { // STATUS_QUOTE off: the task block of the finish message is without a quote too
-		qOpen, qClose = "", ""
-	}
-	sb.WriteString(fmt.Sprintf("%s<b>╭</b> <b>Name:</b> <code>%s</code>\n", qOpen, telegram.EscapeHTML(mainName)))
+	sb.WriteString(fmt.Sprintf("<blockquote><b>╭</b> <b>Name:</b> <code>%s</code>\n", telegram.EscapeHTML(mainName)))
 	sb.WriteString(fmt.Sprintf("┠ <b>Size: </b>%s\n", ext.GetReadableFileSize(totalSize)))
 	sb.WriteString(fmt.Sprintf("┠ <b>Elapsed: </b>%s\n", ext.GetReadableTime(int64(overallElapsed.Seconds()))))
 	sb.WriteString(fmt.Sprintf("┠ <b>Mode: </b>%s\n", pythonMode(modeStr, opt)))
@@ -2248,10 +2244,10 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		if typ != "" {
 			sb.WriteString(fmt.Sprintf("┠ <b>Type: </b>%s\n", typ))
 		}
-		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s%s\n\n", userTag, qClose)) // the empty line after the quote, like leech
+		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s</blockquote>\n\n", userTag)) // the empty line after the quote, like leech
 	} else {
 		sb.WriteString(fmt.Sprintf("┠ <b>Total Files: </b>%d\n", len(uploadedNames)))
-		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s%s\n\n", userTag, qClose))
+		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s</blockquote>\n\n", userTag))
 	}
 	_, _ = avgDLSpeed, avgULSpeed
 

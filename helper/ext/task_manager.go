@@ -238,6 +238,14 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 	}
 
 	var sb strings.Builder
+	// "Powered by" line on top, then an empty line (STATUS_HEADER_NAME empty = none)
+	if hc := config.Get(); strings.TrimSpace(hc.StatusHeaderName) != "" {
+		name := telegram.EscapeHTML(hc.StatusHeaderName)
+		if u := strings.TrimSpace(hc.StatusHeaderURL); u != "" {
+			name = fmt.Sprintf("<a href=\"%s\">%s</a>", telegram.EscapeHTML(u), name)
+		}
+		sb.WriteString("<blockquote>" + name + "</blockquote>\n\n")
+	}
 
 	for i := start; i < end; i++ {
 		t := tasks[i]

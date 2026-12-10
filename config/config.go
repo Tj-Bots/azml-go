@@ -95,7 +95,9 @@ type Config struct {
 	ExcepChats                string
 	DeleteLinks               bool
 	RichMessages              bool
-	StatusQuote               bool // every task of the status in a quote
+	StatusQuote               bool   // every task of the status in a quote
+	StatusHeaderName          string // the "Powered by" line above the status ("" = none)
+	StatusHeaderURL           string
 	CleanLogMsg               bool
 	UserTimeInterval          int
 	DisableTorrents           bool
@@ -280,6 +282,8 @@ func buildConfig() Config {
 		DeleteLinks:               getEnvBool("DELETE_LINKS", false),
 		RichMessages:              getEnvBool("RICH_MESSAGES", false),
 		StatusQuote:               getEnvBool("STATUS_QUOTE", false),
+		StatusHeaderName:          getEnv("STATUS_HEADER_NAME", "𝙋𝙤𝙬𝙚𝙧𝙚𝙙 𝙗𝙮 𝙏𝙅 𝘽𝙤𝙩𝙨"),
+		StatusHeaderURL:           getEnv("STATUS_HEADER_URL", "https://t.me/TJ_Bots"),
 		CleanLogMsg:               getEnvBool("CLEAN_LOG_MSG", false),
 		UserTimeInterval:          getEnvInt("USER_TIME_INTERVAL", 0),
 		DisableTorrents:           getEnvBool("DISABLE_TORRENTS", true),

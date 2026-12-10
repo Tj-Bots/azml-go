@@ -1535,6 +1535,12 @@ func (b *BotApp) registerBotCommands(ctx context.Context) {
 		log.Printf("[AZML-Go Bot Client] Failed to register bot commands with Telegram: %v", err)
 		return
 	}
+	// /start first, in private chats only (a group has no use for it)
+	startCmd := tg.BotCommand{Command: "start", Description: "Start the bot / Quick guide"}
+	withStart := func(list []tg.BotCommand) []tg.BotCommand {
+		return append([]tg.BotCommand{startCmd}, list...)
+	}
+	_ = set(&tg.BotCommandScopeUsers{}, withStart(userCmds))
 	// the Owner and the Sudo users see also the admin commands: in their PM and in the
 	// authorized groups (scopes per user, like a menu only they get)
 	admins, chats := b.commandAdminsAndChats()
@@ -1566,7 +1572,7 @@ func (b *BotApp) registerBotCommands(ctx context.Context) {
 			continue // never seen: Telegram does not know him for this bot yet
 		}
 		user := &tg.InputUser{UserID: uid, AccessHash: hash}
-		if set(&tg.BotCommandScopePeer{Peer: &tg.InputPeerUser{UserID: uid, AccessHash: hash}}, cmds) == nil {
+		if set(&tg.BotCommandScopePeer{Peer: &tg.InputPeerUser{UserID: uid, AccessHash: hash}}, withStart(cmds)) == nil {
 			n++
 		}
 		for _, cid := range chats {

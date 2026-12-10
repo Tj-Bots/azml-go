@@ -238,9 +238,9 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 	}
 
 	var sb strings.Builder
-	// the STATUS_HEADER line (HTML) on top, then an empty line
+	// the STATUS_HEADER text exactly as set (HTML if it has tags), then an empty line
 	if h := strings.TrimSpace(config.Get().StatusHeader); h != "" {
-		sb.WriteString("<blockquote>" + h + "</blockquote>\n\n")
+		sb.WriteString(h + "\n\n")
 	}
 
 	for i := start; i < end; i++ {

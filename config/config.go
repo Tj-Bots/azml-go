@@ -281,7 +281,7 @@ func buildConfig() Config {
 		DeleteLinks:               getEnvBool("DELETE_LINKS", false),
 		RichMessages:              getEnvBool("RICH_MESSAGES", false),
 		StatusQuote:               getEnvBool("STATUS_QUOTE", false),
-		StatusHeader:              getEnv("STATUS_HEADER", `<a href="https://t.me/TJ_Bots">𝙋𝙤𝙬𝙚𝙧𝙚𝙙 𝙗𝙮 𝙏𝙅 𝘽𝙤𝙩𝙨</a>`),
+		StatusHeader:              getEnv("STATUS_HEADER", `<blockquote><a href="https://t.me/TJ_Bots">𝙋𝙤𝙬𝙚𝙧𝙚𝙙 𝙗𝙮 𝙏𝙅 𝘽𝙤𝙩𝙨</a></blockquote>`),
 		CleanLogMsg:               getEnvBool("CLEAN_LOG_MSG", false),
 		UserTimeInterval:          getEnvInt("USER_TIME_INTERVAL", 0),
 		DisableTorrents:           getEnvBool("DISABLE_TORRENTS", true),

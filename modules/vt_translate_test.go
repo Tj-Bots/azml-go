@@ -1,6 +1,7 @@
 package modules
 
 import (
+	"encoding/json"
 	"golang.org/x/text/encoding/charmap"
 	"os"
 	"os/exec"
@@ -95,5 +96,19 @@ func TestDecodeArabicWestern(t *testing.T) {
 	fr, _ := charmap.Windows1252.NewEncoder().String("Bonjour, ça va? Très bien, merci beaucoup mon ami.")
 	if got := decodeSubtitle([]byte(fr)); got != "Bonjour, ça va? Très bien, merci beaucoup mon ami." {
 		t.Fatalf("cp1252: %q", got)
+	}
+}
+
+func TestRomanOf(t *testing.T) {
+	var data []any
+	raw := `[[["तुम कहाँ जा रहे हो","Where are you going",null,null,10],[null,null,"tum kahaan jaa rahe ho","Where are you going"]],null,"en"]`
+	if err := json.Unmarshal([]byte(raw), &data); err != nil {
+		t.Fatal(err)
+	}
+	if got := romanOf(data); got != "tum kahaan jaa rahe ho" {
+		t.Fatalf("romanOf = %q", got)
+	}
+	if trMetaLang(hinglishLang) != "hin" || trMetaLang("he") != "he" {
+		t.Fatal("trMetaLang")
 	}
 }

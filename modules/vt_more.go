@@ -67,8 +67,10 @@ var vtPrompts = map[string]vtPrompt{
 		isSet: func(s *VTSelection) bool { return s.DefAudio != "" },
 	},
 	"translate": {
-		text:  "㊂ <b><u>Video Tools : Translate Subtitles</u></b>\n\n<blockquote>Send the language code to translate to:\n<code>he</code> Hebrew · <code>en</code> English · <code>ar</code> Arabic · <code>ru</code> Russian · <code>es</code> Spanish</blockquote>\n<i>Subtitle files (.srt) are translated next to the original. A video's first text subtitle is translated and added to it as a new track.</i>",
-		parse: func(v string) (string, bool) { return strings.ToLower(v), langRe.MatchString(v) },
+		text: "㊂ <b><u>Video Tools : Translate Subtitles</u></b>\n\n<blockquote>Send the language code to translate to:\n<code>he</code> Hebrew · <code>en</code> English · <code>ar</code> Arabic · <code>ru</code> Russian · <code>es</code> Spanish · <code>hinglish</code> Hindi in English letters</blockquote>\n<i>Subtitle files (.srt) are translated next to the original. A video's first text subtitle is translated and added to it as a new track.</i>",
+		parse: func(v string) (string, bool) {
+			return strings.ToLower(v), langRe.MatchString(v) || strings.EqualFold(v, hinglishLang)
+		},
 		set:   func(s *VTSelection, v string) { s.Translate = v },
 		isSet: func(s *VTSelection) bool { return s.Translate != "" },
 	},
@@ -378,7 +380,7 @@ func vtTranslateSubs(path, lang string, o vtTrOpts) string {
 				title = fmt.Sprintf("Translated %s → %s", srcLang, lang)
 			}
 			args = append(args, fmt.Sprintf("-c:s:%d", n), subCodec,
-				fmt.Sprintf("-metadata:s:s:%d", n), "language="+lang,
+				fmt.Sprintf("-metadata:s:s:%d", n), "language="+trMetaLang(lang),
 				fmt.Sprintf("-metadata:s:s:%d", n), "title="+title)
 		}
 		if !vtReplace(video, base+".vt"+ext, args) && !strings.EqualFold(ext, ".mkv") {
@@ -466,6 +468,9 @@ var translateClient = &http.Client{Timeout: 40 * time.Second}
 var translateFn = googleTranslate
 
 func googleTranslate(text, lang string) (string, error) {
+	if lang == hinglishLang {
+		return hinglishTranslate(text)
+	}
 	// several Google addresses: when one asks for a captcha (blocked server IP) the next one works
 	var lastErr error
 	for _, host := range []string{"translate.googleapis.com", "translate.google.com"} {
@@ -484,7 +489,53 @@ func googleTranslate(text, lang string) (string, error) {
 }
 
 func gtxTranslate(host, text, lang string) (string, error) {
+	return gtxCall(host, text, lang, false)
+}
+
+// hinglishLang: Hindi written in English letters (Google Translate has no such language: it is the
+// Hindi translation with Google's romanization, dt=rm).
+const hinglishLang = "hinglish"
+
+// trMetaLang: the language tag of a track (Hinglish is Hindi).
+func trMetaLang(lang string) string {
+	if lang == hinglishLang {
+		return "hin"
+	}
+	return lang
+}
+
+func hinglishTranslate(text string) (string, error) {
+	var lastErr error
+	for _, host := range []string{"translate.googleapis.com", "translate.google.com"} {
+		res, err := gtxCall(host, text, "hi", true)
+		if err == nil {
+			return res, nil
+		}
+		lastErr = err
+	}
+	return "", lastErr
+}
+
+// romanOf: the romanization of the translation in a translate_a/single answer: the segments
+// [null, null, "romanized translation", "romanized source"].
+func romanOf(data []any) string {
+	parts, _ := data[0].([]any)
+	var sb strings.Builder
+	for _, p := range parts {
+		if seg, ok := p.([]any); ok && len(seg) >= 3 && seg[0] == nil {
+			if s, ok := seg[2].(string); ok {
+				sb.WriteString(s)
+			}
+		}
+	}
+	return sb.String()
+}
+
+func gtxCall(host, text, lang string, roman bool) (string, error) {
 	u := "https://" + host + "/translate_a/single?client=gtx&sl=auto&dt=t&tl=" + url.QueryEscape(lang)
+	if roman {
+		u += "&dt=rm"
+	}
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		resp, err := translateClient.PostForm(u, url.Values{"q": {text}})
@@ -503,6 +554,12 @@ func gtxTranslate(host, text, lang string) (string, error) {
 				continue
 			}
 			return "", lastErr
+		}
+		if roman {
+			if r := romanOf(data); strings.TrimSpace(r) != "" {
+				return r, nil
+			}
+			return "", fmt.Errorf("translate %s: no romanization", host)
 		}
 		parts, _ := data[0].([]any)
 		var sb strings.Builder

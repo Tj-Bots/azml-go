@@ -522,6 +522,29 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		}
 	}
 
+	// a t.me message link (a public channel or group, or a chat the bot is in): the file is read
+	// from the message itself, not downloaded as a web page
+	var tgLinkPeer tg.InputPeerClass
+	tgLinkMsgID := 0
+	if link != "" && !opt.Ytdl && ext.IsTelegramLink(link) {
+		p, id, tm, err := m.resolveTgMessageLink(ctx, link)
+		if err == nil && tm.Media == nil {
+			err = fmt.Errorf("that message has no file")
+		}
+		if err != nil {
+			log.Printf("[LEECH] t.me link %s: %v", link, err)
+			m.taskMgr.RemoveTask(taskUID)
+			m.sendDownloadError(ctx, peer, msg, notifyID, err.Error(), "#Leech | #Telegram", time.Now())
+			return
+		}
+		tgLinkPeer, tgLinkMsgID = p, id
+		msg.RawMedia, msg.HasMedia = tm.Media, true
+		if sourceURL == "" {
+			sourceURL = link
+		}
+		link = ""
+	}
+
 	// For HTTP/HTTPS links: probe remote headers to resolve true filename (Content-Disposition) & extension in background
 	if ext.IsURL(link) && !opt.Ytdl && !ext.IsMegaLink(link) && !downloader.IsGofileLink(link) && !ext.IsMagnet(link) && !strings.Contains(strings.ToLower(link), ".torrent") {
 		resolvedName, finalURL, resolvedSize, _ := ext.ResolveDownloadMetadata(ctx, link)
@@ -719,9 +742,12 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		if srcMsgID == 0 {
 			srcMsgID = msg.MessageID
 		}
+		if tgLinkPeer != nil {
+			srcPeer, srcMsgID = tgLinkPeer, tgLinkMsgID
+		}
 		// helper bots (BOT_TOKENS) download from a forward of the message, so only then the file is
 		// first copied to the dump channel; the bot alone reads it directly (like the Python bot)
-		needsCopy := m.sessPool != nil && m.sessPool.ActiveSessionCount() > 0
+		needsCopy := m.sessPool != nil && m.sessPool.ActiveSessionCount() > 0 && tgLinkPeer == nil
 		if mediaSource != nil && cfg.DeleteLinks && !msg.Internal && !needsCopy {
 			deleteLinks() // the file location is known: delete now, the bot downloads it directly
 			if strings.HasPrefix(sourceURL, "https://t.me/c/") {

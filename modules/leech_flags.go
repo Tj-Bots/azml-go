@@ -280,6 +280,46 @@ func convertMedia(path, cv, ca string) string {
 
 var publicMsgLink = regexp.MustCompile(`t\.me/([A-Za-z0-9_]{4,})/(\d+)`)
 
+// resolveTgMessageLink reads the message of a t.me link: t.me/<username>/<id> (a public channel or
+// group) or t.me/c/<id>/<msg> (a chat the bot is in). It gives the chat to read the file from.
+func (m *LeechModule) resolveTgMessageLink(ctx context.Context, link string) (tg.InputPeerClass, int, *tg.Message, error) {
+	cid, mid, ok := ext.ParseTelegramLink(link)
+	if !ok || mid <= 0 {
+		return nil, 0, nil, fmt.Errorf("not a Telegram message link")
+	}
+	var p tg.InputPeerClass
+	if cid != 0 {
+		h := telegram.ResolveChannelAccessHash(ctx, m.rawAPI, cid)
+		if h == 0 {
+			return nil, 0, nil, fmt.Errorf("the bot can't read that chat (it must be a member of it)")
+		}
+		p = &tg.InputPeerChannel{ChannelID: pool.RawChannelID(cid), AccessHash: h}
+	} else {
+		um := publicMsgLink.FindStringSubmatch(link)
+		if um == nil {
+			return nil, 0, nil, fmt.Errorf("not a Telegram message link")
+		}
+		res, err := m.rawAPI.ContactsResolveUsername(ctx, &tg.ContactsResolveUsernameRequest{Username: um[1]})
+		if err != nil {
+			return nil, 0, nil, fmt.Errorf("can't find @%s: %v", um[1], err)
+		}
+		for _, c := range res.Chats {
+			if ch, ok := c.(*tg.Channel); ok {
+				p = &tg.InputPeerChannel{ChannelID: ch.ID, AccessHash: ch.AccessHash}
+				break
+			}
+		}
+		if p == nil {
+			return nil, 0, nil, fmt.Errorf("@%s is not a public channel or group", um[1])
+		}
+	}
+	tm, err := telegram.FetchMessage(ctx, m.rawAPI, p, mid)
+	if err != nil || tm == nil {
+		return nil, 0, nil, fmt.Errorf("can't read that message (deleted, or the bot has no access)")
+	}
+	return p, mid, tm, nil
+}
+
 var partRe = regexp.MustCompile(`^(.*)\.(\d{3})$`)
 
 // joinParts (-j): file.mkv.001, .002 ... become file.mkv.

@@ -320,7 +320,7 @@ func (m *BotSettingsModule) HandleBotSettings(ctx context.Context, peer tg.Input
 				_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("× <b>Failed to set USER_SESSION_STRING:</b> <code>%v</code>", err), msg.MessageID, nil)
 				return
 			}
-			_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("✓ <b>USER_SESSION_STRING</b> set successfully as @%s (ID: %d)! Premium: %v", uname, uid, isPrem), msg.MessageID, nil)
+			_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("✓ <b>USER_SESSION_STRING</b> set successfully as @%s (ID: %d)! Premium: %v\n<i>Not saved in the database: set USER_SESSION_STRING in the host (Heroku config) to keep it after a restart.</i>", uname, uid, isPrem), msg.MessageID, nil)
 			return
 		}
 		if key == "DUMP_CHAT_ID" || key == "LEECH_LOG_ID" { // one channel (see config.syncLogDump)

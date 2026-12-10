@@ -154,6 +154,20 @@ func helpPage(page string) string {
 	return ""
 }
 
+// shortHelpText: what the bot does and the main commands, on one message (the Help button of /start).
+func shortHelpText() string {
+	c := telegram.Cmd
+	return "㊂ <b><i>Quick Guide</i></b>\n\n<blockquote>" +
+		"<i>Send a link, a torrent or a Telegram file and the bot sends it back to you in Telegram.</i>\n\n" +
+		"<b>╭</b> " + c("leech") + ": " + leechSources() + " to Telegram.\n" +
+		"┠ " + c("mirror") + ": Upload to Google Drive / RClone / DDL.\n" +
+		"┠ " + c("ytdl") + ": YouTube and other sites, with quality buttons.\n" +
+		"┠ " + c("status") + ": Your active tasks.\n" +
+		"┠ " + c("cancel") + ": Cancel a task.\n" +
+		"<b>╰</b> " + c("us") + ": Your settings (thumbnail, rename, upload mode).\n\n" +
+		"<i>Add</i> <code>-z</code> <i>to zip,</i> <code>-n name</code> <i>to rename. Send a command alone to see all its options.</i></blockquote>"
+}
+
 func (m *HelpModule) HandleHelp(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
 	_, _ = m.sender.SendMessageWithButtons(ctx, peer, helpHeader, msg.MessageID, helpMenu(msg.UserID, false), 2)
 }
@@ -274,14 +288,25 @@ func (m *HelpModule) HandleStatsCallback(ctx context.Context, peer tg.InputPeerC
 		return
 	}
 	// the Help button of /start and ◀️ back to it: "start_help <uid>" / "start_back <uid>"
-	if strings.HasPrefix(data, "start_help") || strings.HasPrefix(data, "start_back") {
+	if strings.HasPrefix(data, "start_help") || strings.HasPrefix(data, "start_back") || strings.HasPrefix(data, "start_full") {
 		if f := strings.Fields(data); len(f) > 1 && f[1] != fmt.Sprintf("%d", fromUID) {
 			_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
 			return
 		}
 		data = strings.Fields(data)[0]
 	}
-	if data == "start_help" { // the Help button of /start: the menu, ◀️ back to /start
+	if data == "start_help" { // the Help button of /start: a short guide, ◀️ back to /start
+		btn := telegram.NewButtonMaker()
+		btn.IButton("Full Help", fmt.Sprintf("start_full %d", fromUID))
+		btn.Row()
+		btn.IButtonStyled("◀️", fmt.Sprintf("start_back %d", fromUID), "primary")
+		btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", fromUID), "danger")
+		btn.Row()
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, shortHelpText(), btn, 2)
+		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+		return
+	}
+	if data == "start_full" { // "Full Help": the whole menu, ◀️ back to /start
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, helpHeader, helpMenu(fromUID, true), 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
 		return

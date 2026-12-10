@@ -543,6 +543,8 @@ func UpdateConfigVar(key, val string) error {
 		GlobalConfig.UserTimeInterval, _ = strconv.Atoi(val)
 	case "CLEAN_LOG_MSG":
 		GlobalConfig.CleanLogMsg = val == "true" || val == "1"
+	case "STATUS_HEADER":
+		GlobalConfig.StatusHeader = val
 	case "STATUS_QUOTE":
 		GlobalConfig.StatusQuote = val == "true" || val == "1"
 	case "RICH_MESSAGES":
@@ -826,6 +828,7 @@ func configMapLocked() map[string]string {
 		"DELETE_LINKS":                 strconv.FormatBool(GlobalConfig.DeleteLinks),
 		"RICH_MESSAGES":                strconv.FormatBool(GlobalConfig.RichMessages),
 		"STATUS_QUOTE":                 strconv.FormatBool(GlobalConfig.StatusQuote),
+		"STATUS_HEADER":                GlobalConfig.StatusHeader,
 		"CLEAN_LOG_MSG":                strconv.FormatBool(GlobalConfig.CleanLogMsg),
 		"USER_TIME_INTERVAL":           strconv.Itoa(GlobalConfig.UserTimeInterval),
 		"SAVE_MSG":                     strconv.FormatBool(GlobalConfig.SaveMsg),

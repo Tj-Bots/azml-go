@@ -278,9 +278,8 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 			statusText += fmt.Sprintf(" (#%d of %d)", p, n)
 		}
 		statusHTML := telegram.EscapeHTML(statusText)
-		// with AUTO_DELETE_MESSAGE_DURATION off the command stays: the status word links to it
-		// (like WZML-X)
-		if config.Get().AutoDeleteMessageDuration <= 0 {
+		// with DELETE_LINKS off the command stays: the status word links to it (like WZML-X)
+		if !config.Get().DeleteLinks {
 			if lt, ok := t.(interface{ StatusCommandLink() string }); ok {
 				if link := lt.StatusCommandLink(); link != "" {
 					statusHTML = fmt.Sprintf("<a href=\"%s\">%s</a>", link, statusHTML)

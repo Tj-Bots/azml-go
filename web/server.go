@@ -152,114 +152,43 @@ func handleFiles(w http.ResponseWriter, r *http.Request) {
 const homepageHTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
-    <style>*{-webkit-tap-highlight-color:transparent}</style>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Leech Bot</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Exo:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Exo', sans-serif !important;
-            background-color: #0a0f1c;
-            color: #ffffff;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-        }
-        .container {
-            text-align: center;
-            padding: 2.5rem;
-            max-width: 500px;
-            background: rgba(16, 24, 48, 0.7);
-            border-radius: 20px;
-            box-shadow: 0 0 30px rgba(0, 183, 255, 0.2);
-            border: 1px solid rgba(0, 183, 255, 0.3);
-            backdrop-filter: blur(15px);
-        }
-        .logo {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            border: 2px solid #00b7ff;
-            box-shadow: 0 0 20px rgba(0, 183, 255, 0.4);
-            margin-bottom: 1rem;
-        }
-        .version {
-            display: inline-block;
-            background: rgba(0, 183, 255, 0.2);
-            color: #00b7ff;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
-        }
-        h1 {
-            font-size: 2.5rem;
-            margin: 0.5rem 0;
-            letter-spacing: 2px;
-            color: #00b7ff;
-        }
-        .subtitle {
-            color: #94a3b8;
-            font-size: 1rem;
-            margin-bottom: 2rem;
-        }
-        .links {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-        .button {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.75rem;
-            padding: 0.9rem;
-            background: linear-gradient(45deg, rgba(0, 183, 255, 0.2), rgba(168, 85, 247, 0.2));
-            color: #ffffff;
-            text-decoration: none;
-            border-radius: 12px;
-            font-weight: bold;
-            transition: all 0.3s ease;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        /* only on devices with a real mouse: on phones :hover stays after the tap */
-        @media (hover: hover) {
-            .button:hover {
-                transform: translateY(-2px);
-                background: linear-gradient(45deg, #00b7ff, #a855f7);
-                color: #000;
-                box-shadow: 0 5px 20px rgba(0, 183, 255, 0.4);
-            }
-        }
-        .button:active {
-            background: linear-gradient(45deg, #00b7ff, #a855f7);
-            color: #000;
-        }
-        .copyright {
-            margin-top: 2rem;
-            font-size: 0.8rem;
-            color: #64748b;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>Leech Bot</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#07070c;color:#f5f5fa;font-family:"Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden}
+.aur{position:fixed;inset:0;z-index:-1;filter:blur(80px);opacity:.5}.aur i{position:absolute;border-radius:50%;width:50vw;height:50vw;animation:f 12s ease-in-out infinite alternate}
+.aur i:first-child{background:#7c3aed;left:-10vw;top:-10vh}.aur i:last-child{background:#0891b2;right:-10vw;bottom:-10vh;animation-delay:-6s}
+@keyframes f{to{transform:translate(8vw,6vh) scale(1.2)}}
+.card{width:100%;max-width:400px;padding:34px 24px 26px;border-radius:28px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(20px);text-align:center;animation:in .5s cubic-bezier(.2,.9,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.logo{width:92px;height:92px;border-radius:28px;display:block;margin:0 auto 16px;box-shadow:0 10px 30px #7c3aed55;object-fit:cover}
+h1{margin:0 0 6px;font-size:26px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 0 24px;color:#8b8ba3;font-size:14px}
+.links{display:flex;flex-direction:column;gap:10px}
+a.b{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:16px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);transition:transform .15s,background .2s}
+a.b:first-child{border:0;background:linear-gradient(135deg,#7c3aed,#4f46e5 55%,#06b6d4);box-shadow:0 10px 30px #6d28d966}
+a.b:active{transform:scale(.97)}
+@media (hover:hover){a.b:hover{transform:translateY(-2px);background:rgba(255,255,255,.12)}a.b:first-child:hover{background:linear-gradient(135deg,#7c3aed,#4f46e5 55%,#06b6d4)}}
+a.b svg{width:20px;height:20px;fill:currentColor}
+.c{margin:22px 0 0;font-size:12px;color:#5d5d75}
+</style>
 </head>
 <body>
-    <div class="container">
-        <img class="logo" src="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png" alt="Logo">
-        <h1>Leech Bot</h1>
-        <p class="subtitle">Fast Telegram Leech &amp; Mirror bot</p>
-        <div class="links">
-            <a href="https://t.me/TJ_Bots" target="_blank" class="button">
-                <i class="fab fa-telegram-plane"></i> Telegram Channel
-            </a>
-        </div>
-        <p class="copyright">&copy; TJ Bots</p>
-    </div>
+<div class="aur"><i></i><i></i></div>
+<div class="card">
+  <img class="logo" src="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png" alt="">
+  <h1>Leech Bot</h1>
+  <p class="sub">Fast Telegram Leech &amp; Mirror bot</p>
+  <div class="links">
+    <a class="b" href="https://t.me/TJ_Bots" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M9.8 15.3l-.4 4.1c.6 0 .9-.3 1.2-.6l2.9-2.7 6 4.4c1.1.6 1.9.3 2.2-1l3.9-18.4c.4-1.6-.6-2.3-1.7-1.9L1.2 9.4c-1.6.6-1.6 1.5-.3 1.9l5.9 1.8L20.5 5c.6-.4 1.2-.2.7.2z"/></svg>Telegram Channel</a>
+    <a class="b" href="https://github.com/Tj-Bots/azml-go" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 00-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 016 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0012 .3z"/></svg>GitHub · Go version</a>
+  </div>
+  <p class="c">&copy; TJ Bots</p>
+</div>
 </body>
 </html>`
 

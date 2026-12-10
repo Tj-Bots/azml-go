@@ -209,15 +209,7 @@ func main() {
 	// Initialize commands with CMD_SUFFIX (after the settings from the database)
 	telegram.InitCommands()
 
-	// the user session (premium account) never goes to the database: whoever can read the
-	// database could log in as the account. It comes only from the deploy variable.
-	if db := ext.GetDB(); db != nil && strings.TrimSpace(os.Getenv("USER_SESSION_STRING")) != "" {
-		_ = db.DeleteBotSetting("USER_SESSION_STRING") // a copy of an older version
-	}
 	config.SetOnConfigVarUpdated(func(key, val string) {
-		if key == "USER_SESSION_STRING" {
-			return
-		}
 		if db := ext.GetDB(); db != nil {
 			if err := db.SaveBotSetting(key, val); err != nil {
 				log.Printf("[DB] Error saving setting %s to DB: %v", key, err)

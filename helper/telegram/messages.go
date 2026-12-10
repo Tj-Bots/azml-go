@@ -33,6 +33,29 @@ var (
 	lastDumpForward time.Time
 )
 
+var (
+	channelUsernames   = map[int64]string{}
+	channelUsernamesMu sync.RWMutex
+)
+
+// CacheChannelUsername: the public @username of a channel / supergroup ("" = private, forgets it).
+func CacheChannelUsername(channelID int64, username string) {
+	channelUsernamesMu.Lock()
+	defer channelUsernamesMu.Unlock()
+	if username == "" {
+		delete(channelUsernames, channelID)
+		return
+	}
+	channelUsernames[channelID] = username
+}
+
+// ChannelUsername: the public username of a channel / supergroup, "" when it is private or unknown.
+func ChannelUsername(channelID int64) string {
+	channelUsernamesMu.RLock()
+	defer channelUsernamesMu.RUnlock()
+	return channelUsernames[channelID]
+}
+
 func CacheChannelAccessHash(channelID, hash int64) {
 	if hash == 0 {
 		return

@@ -583,6 +583,9 @@ func (b *BotApp) registerDispatcher() {
 
 	b.dispatcher.OnNewChannelMessage(func(ctx context.Context, e tg.Entities, update *tg.UpdateNewChannelMessage) error {
 		for chID, ch := range e.Channels {
+			if !ch.Min {
+				telegram.CacheChannelUsername(chID, ch.Username)
+			}
 			if ch.AccessHash != 0 && !ch.Min {
 				b.cacheChannelAccessHash(chID, ch.AccessHash)
 			}

@@ -737,6 +737,10 @@ func richStatus(text string) string {
 			text = text[:i] + text[i+len("<hr/>"):]
 		}
 	}
+	// STATUS_HEADER on top: a line between it and the first task
+	if h := strings.TrimSpace(config.Get().StatusHeader); h != "" && strings.HasPrefix(text, h+"\n\n") {
+		text = h + "\n<hr/>\n" + text[len(h)+2:]
+	}
 	return telegram.ToRichHTML(text)
 }
 

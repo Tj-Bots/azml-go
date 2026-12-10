@@ -539,9 +539,14 @@ func (u *UnifiedTask) SetCommandMessage(chatID int64, msgID int) {
 	if msgID <= 0 || chatID >= supergroupBase {
 		return // a private chat or a small group has no t.me link
 	}
+	raw := -(chatID - supergroupBase)
+	link := fmt.Sprintf("https://t.me/c/%d/%d", raw, msgID)
+	if name := telegram.ChannelUsername(raw); name != "" { // a public group: its public link
+		link = fmt.Sprintf("https://t.me/%s/%d", name, msgID)
+	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.cmdLink = fmt.Sprintf("https://t.me/c/%d/%d", -(chatID - supergroupBase), msgID)
+	u.cmdLink = link
 }
 
 func (u *UnifiedTask) StatusInputMode() string {

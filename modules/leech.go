@@ -1839,6 +1839,12 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 			thumbPath = wm
 		}
 		coverPath := ext.GenerateVideoCover(curFile, customThumb)
+		if wm := ext.WatermarkThumb(coverPath, user); wm != coverPath { // the cover shows over the thumbnail: same watermark
+			if coverPath != customThumb {
+				_ = os.Remove(coverPath)
+			}
+			coverPath = wm
+		}
 
 		// File Splitting
 		if !opt.IsMirror {

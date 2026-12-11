@@ -311,7 +311,6 @@ func (m *LeechModule) sendDownloadError(ctx context.Context, peer tg.InputPeerCl
 	if stopped {
 		ctx = context.Background() // the task's context is done: the message must still go out
 	}
-	m.deleteCommandLinks(peer, msg) // like the Python bot: also when the task fails or is refused
 	// like the Python bot: "Upload Stopped!" when the upload failed, and a 😘 when the user
 	// stopped the task himself
 	low := strings.ToLower(errStr)
@@ -350,6 +349,9 @@ func (m *LeechModule) sendDownloadError(ctx context.Context, peer tg.InputPeerCl
 		markup = retryMarkup(msg)
 	}
 	_, _ = m.sender.SendMessage(ctx, peer, errMsg, msg.MessageID, markup)
+	// after the message: it replies to the command, which must still be there (deleted first, the
+	// reply failed and the "Stopped!" message never appeared)
+	m.deleteCommandLinks(peer, msg) // like the Python bot: also when the task fails or is refused
 
 	if m.statusMod != nil {
 		if m.taskMgr.Count() == 0 {

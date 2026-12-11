@@ -1360,6 +1360,7 @@ func (b *BotApp) sendStartupNotification(ctx context.Context) {
 				if b.sender != nil && peer != nil {
 					_ = b.sender.EditMessage(ctx, peer, msgID, restartSuccessText, nil)
 				}
+				b.notifyIncompleteTasks(ctx, chatID) // the tasks the restart stopped, per chat
 				return
 			}
 		}
@@ -1389,7 +1390,7 @@ func (b *BotApp) sendStartupNotification(ctx context.Context) {
 
 	// groups hear from the bot only when their tasks were stopped by the restart (like the Python
 	// bot, INCOMPLETE_TASK_NOTIFIER); "Bot Started" goes to the owner's PM only
-	b.notifyIncompleteTasks(ctx)
+	b.notifyIncompleteTasks(ctx, 0)
 	if cfg.OwnerID != 0 {
 		log.Printf("[AZML-Go Bot Client] Sending startup notification to the owner: %d", cfg.OwnerID)
 		sendNotification(cfg.OwnerID)
@@ -2314,7 +2315,15 @@ func torrentSenderName(um *types.SafeUserMap, id int64) string {
 }
 
 // notifyIncompleteTasks: INCOMPLETE_TASK_NOTIFIER, the tasks the restart stopped, per chat.
-func (b *BotApp) notifyIncompleteTasks(ctx context.Context) {
+func (b *BotApp) notifyIncompleteTasks(ctx context.Context, restartChat int64) {
+	cfg := config.Get()
+	now := time.Now()
+	dateStr := now.Format("02/01/06")
+	timeStr := now.Format("03:04:05 PM")
+	timz := cfg.Timezone
+	if timz == "" {
+		timz = "Asia/Kolkata"
+	}
 	tasks := ext.DB.TakeRunningTasks()
 	if len(tasks) == 0 || !config.Get().IncompleteTaskNotifier || b.sender == nil {
 		return
@@ -2328,19 +2337,45 @@ func (b *BotApp) notifyIncompleteTasks(ctx context.Context) {
 		if peer == nil {
 			continue
 		}
+		// like the Python bot: the restart block, then "user: 1 | 2 |" (the numbers link to the
+		// command messages of the stopped tasks)
 		var sb strings.Builder
-		sb.WriteString("㊂ <b><u>Restarted :</u></b>\n\n<blockquote>These tasks were stopped by the restart, send them again:\n")
-		for i, t := range list {
-			name := telegram.EscapeHTML(t.Name)
-			if link := ""; chatID < 0 {
-				if id := strings.TrimPrefix(fmt.Sprint(chatID), "-100"); id != fmt.Sprint(chatID) && t.MessageID > 0 {
-					link = fmt.Sprintf("https://t.me/c/%s/%d", id, t.MessageID)
-					name = fmt.Sprintf("<a href=\"%s\">%s</a>", link, name)
-				}
-			}
-			sb.WriteString(fmt.Sprintf("%d. %s — <a href=\"tg://user?id=%d\">%s</a>\n", i+1, name, t.UserID, telegram.EscapeHTML(t.User)))
+		head := "Bot Restarted!"
+		if chatID == restartChat { // the chat where /restart was sent
+			head = "Restarted Successfully!"
 		}
-		sb.WriteString("</blockquote>")
+		sb.WriteString(fmt.Sprintf("⌬ <b><i>%s</i></b>\n"+
+			"<blockquote><b>╭</b> <b>Date:</b> %s\n"+
+			"┠ <b>Time:</b> %s\n"+
+			"┠ <b>TimeZone:</b> %s\n"+
+			"<b>╰</b> <b>Version:</b> %s</blockquote>", head, dateStr, timeStr, timz, ext.BotVersion()))
+		var order []int64
+		byUser := map[int64][]ext.RunningTask{}
+		for _, t := range list {
+			if _, ok := byUser[t.UserID]; !ok {
+				order = append(order, t.UserID)
+			}
+			byUser[t.UserID] = append(byUser[t.UserID], t)
+		}
+		for _, uid := range order {
+			ts := byUser[uid]
+			sb.WriteString(fmt.Sprintf("\n\n<a href=\"tg://user?id=%d\">%s</a>:", uid, telegram.EscapeHTML(ts[0].User)))
+			for i, t := range ts {
+				label := fmt.Sprint(i + 1)
+				if chatID < 0 && t.MessageID > 0 {
+					if id := strings.TrimPrefix(fmt.Sprint(chatID), "-100"); id != fmt.Sprint(chatID) {
+						link := fmt.Sprintf("https://t.me/c/%s/%d", id, t.MessageID)
+						if rawID, err := strconv.ParseInt(id, 10, 64); err == nil {
+							if name := telegram.ChannelUsername(rawID); name != "" {
+								link = fmt.Sprintf("https://t.me/%s/%d", name, t.MessageID)
+							}
+						}
+						label = fmt.Sprintf("<a href=\"%s\">%d</a>", link, i+1)
+					}
+				}
+				sb.WriteString(" " + label + " |")
+			}
+		}
 		_, _ = b.sender.SendMessage(ctx, peer, sb.String(), 0, nil)
 	}
 }

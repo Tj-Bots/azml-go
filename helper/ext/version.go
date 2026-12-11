@@ -17,7 +17,7 @@ import (
 const (
 	verMajor = 2
 	verMinor = 3
-	verPatch = 2
+	verPatch = 3
 	verState = "go"
 )
 

@@ -163,7 +163,7 @@ var defaultVarValues = map[string]string{
 	"LEECH_LOG_ID":                 "0",
 	"STATUS_UPDATE_INTERVAL":       "10",
 	"STATUS_LIMIT":                 "4",
-	"STATUS_HEADER":                `<blockquote><a href="https://t.me/TJ_Bots">𝙋𝙤𝙬𝙚𝙧𝙚𝙙 𝙗𝙮 𝙏𝙅 𝘽𝙤𝙩𝙨</a></blockquote>`,
+	"STATUS_HEADER":                `<blockquote><a href="https://t.me/Tj_Bots">𝙏𝙟 𝘽𝙤𝙩𝙨</a> • <a href="https://t.me/Tj_Leech_Group">𝙇𝙚𝙚𝙘𝙝 𝙂𝙧𝙤𝙪𝙥</a> • <a href="https://t.me/Tj_Leech">𝙐𝙥𝙙𝙖𝙩𝙚𝙨</a></blockquote>`,
 	"LEECH_SPLIT_SIZE":             "0",
 	"AS_DOCUMENT":                  "false",
 	"USER_TRANSMISSION":            "false",

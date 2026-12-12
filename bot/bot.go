@@ -1458,6 +1458,7 @@ func (b *BotApp) registerBotCommands(ctx context.Context) {
 		addCmd(bc.History[0], "Your last 10 finished tasks")
 	}
 
+	addCmd("t"+telegram.Suffix(), "Reply to a photo to set it as your thumbnail")
 	if len(bc.Cover) > 0 {
 		addCmd(bc.Cover[0], "Reply to a video to set your thumbnail/TMDB poster as cover")
 	}

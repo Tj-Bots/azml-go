@@ -68,6 +68,12 @@ var ytdlQualityRe = regexp.MustCompile(`(?i)^(\d{3,4}p?|best|audio|mp3)$`)
 // parseYtdlArgs finds the link and an optional quality ("720p", "best", "audio", "mp3",
 // or "-q <yt-dlp format>") in the command text.
 func parseYtdlArgs(text string) (link, quality string) {
+	text, optJSON := splitYtOpt(text) // "-opt {json}" is read in StartYtdl
+	defer func() {
+		if optJSON != "" && quality == "" {
+			quality = "best" // options given: no quality buttons
+		}
+	}()
 	tokens := splitArgsRespectingQuotes(text)
 	for i := 1; i < len(tokens); i++ {
 		tok := tokens[i]
@@ -465,11 +471,23 @@ func (m *YtdlModule) start(peer tg.InputPeerClass, msg *types.MessageContext, li
 func (m *LeechModule) StartYtdl(peer tg.InputPeerClass, msg *types.MessageContext, link, quality string) {
 	ctx := context.Background()
 	cfg := config.Get()
-	opt, _ := parseLeechArgs(msg.Text)
+	cmdText, optJSON := splitYtOpt(msg.Text)
+	opt, _ := parseLeechArgs(cmdText)
 	opt.IsMirror = msg.IsMirror
 	opt.MirrorHost = msg.MirrorHost
 	opt.Ytdl = true
 	opt.YtdlFormat, opt.YtdlArgs = downloader.YtQuality(quality)
+	if optJSON != "" { // -opt {yt-dlp options as the Python bots take them}
+		f, a, err := ytOptArgs(optJSON)
+		if err != nil {
+			_, _ = m.sender.SendMessage(ctx, peer, "<b>"+telegram.EscapeHTML(err.Error())+"</b>", msg.MessageID, nil)
+			return
+		}
+		if f != "" {
+			opt.YtdlFormat = f
+		}
+		opt.YtdlArgs = append(append([]string{}, opt.YtdlArgs...), a...)
+	}
 	msg.YtdlQuality = quality
 	if g, _ := safeYtOpts(cfg.YtDlpOptions); len(g) > 0 { // YT_DLP_OPTIONS for everyone
 		opt.YtdlArgs = append(append([]string{}, opt.YtdlArgs...), g...)

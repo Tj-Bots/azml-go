@@ -202,18 +202,32 @@ func tbWait(ctx context.Context, kind string, id int64, onProgress func(TBProgre
 			onProgress(TBProgress{Done: int64(p * float64(it.Size)), Total: it.Size, Speed: it.DownloadSpeed, Name: it.Name,
 				Seeds: it.Seeds, Peers: it.Peers, ETA: it.ETA, State: it.DownloadState})
 		}
-		if kind == "torrents" {
+		// TORRENT_TIMEOUT for torrents and web downloads: nothing downloaded for that long = dead.
+		// A queued / paused / checking item gets a longer time (4x, at least 20 min), not forever.
+		{
 			p := it.Progress
 			if p > 1 {
 				p /= 100
 			}
 			done := int64(p * float64(it.Size))
 			waiting := strings.Contains(state, "queued") || strings.Contains(state, "paused") || strings.Contains(state, "checking")
-			if done != lastDone || waiting {
+			if done != lastDone {
 				lastDone, lastMove = done, time.Now()
 			}
-			if limit := config.Get().TorrentTimeout; limit > 0 && time.Since(lastMove) > time.Duration(limit)*time.Second {
-				return nil, fmt.Errorf("Dead Torrent! Nothing downloaded for %s (TORRENT_TIMEOUT)", (time.Duration(limit) * time.Second).String())
+			if limit := config.Get().TorrentTimeout; limit > 0 {
+				allowed := time.Duration(limit) * time.Second
+				if waiting {
+					if allowed *= 4; allowed < 20*time.Minute {
+						allowed = 20 * time.Minute
+					}
+				}
+				if time.Since(lastMove) > allowed {
+					what := "Dead Torrent!"
+					if kind != "torrents" {
+						what = "Stalled!"
+					}
+					return nil, fmt.Errorf("%s Nothing downloaded for %s (TORRENT_TIMEOUT)", what, allowed.String())
+				}
 			}
 		}
 		if time.Now().After(deadline) {

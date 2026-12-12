@@ -167,3 +167,21 @@ func TestMetaFlag(t *testing.T) {
 		t.Fatalf("got %q %v %q", opt.Meta, opt.AsDoc, link)
 	}
 }
+
+func TestIsExcludedFileWords(t *testing.T) {
+	cases := []struct {
+		name, ex string
+		want     bool
+	}{
+		{"/a/Movie.NFO", ".nfo .url", true},
+		{"/a/my.xxx.video.mp4", ".nfo xxx", true},
+		{"/a/PornHub clip.mp4", "pornhub", true},
+		{"/a/movie.mp4", ".nfo xxx porn", false},
+		{"/a/info.mp4", ".nfo", false},
+	}
+	for _, c := range cases {
+		if got := isExcludedFile(c.name, c.ex); got != c.want {
+			t.Errorf("%s / %s = %v", c.name, c.ex, got)
+		}
+	}
+}

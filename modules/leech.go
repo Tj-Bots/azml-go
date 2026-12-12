@@ -2703,7 +2703,12 @@ func isExcludedFile(path, excluded string) bool {
 	}
 	name := strings.ToLower(filepath.Base(path))
 	for _, e := range strings.Fields(strings.ToLower(excluded)) {
-		if strings.HasSuffix(name, e) {
+		// ".nfo" = the file ends with it; a word without a dot ("xxx") = the name contains it
+		if strings.HasPrefix(e, ".") {
+			if strings.HasSuffix(name, e) {
+				return true
+			}
+		} else if strings.Contains(name, e) {
 			return true
 		}
 	}

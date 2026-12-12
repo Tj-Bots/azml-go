@@ -360,7 +360,7 @@ func (m *BotSettingsModule) buildMainMenu() (string, *telegram.ButtonMaker) {
 	btn.Row()
 	btn.IButton("Import/Export Settings", "botset ie")
 	btn.Row()
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 	return text, btn
 }
@@ -408,8 +408,8 @@ func (m *BotSettingsModule) buildSessionMenu() (string, *telegram.ButtonMaker) {
 		btn.IButton("Get Session String", "botset getsession")
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", "botset back", "primary")
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Back", "botset back", "primary")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 
 	return text, btn
@@ -447,8 +447,8 @@ func (m *BotSettingsModule) buildVarsMenu(page int) (string, *telegram.ButtonMak
 			btn.Row()
 		}
 	}
-	btn.IButtonStyled("◀️", "botset back", "primary")
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Back", "botset back", "primary")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 	for p := 0; p < totalPages; p++ {
 		if p == page {
@@ -509,8 +509,8 @@ func (m *BotSettingsModule) buildVarDetailMenu(key string, page int, editing, pr
 			btn.IButtonStyled("✓ False", fmt.Sprintf("botset boolvar %s false %d", key, page), "success")
 		}
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("botset var %d", page), "primary")
-		btn.IButtonStyled("❌", "botset close", "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("botset var %d", page), "primary")
+		btn.IButtonStyled("Close", "botset close", "danger")
 		btn.Row()
 		return text, btn
 	}
@@ -519,8 +519,8 @@ func (m *BotSettingsModule) buildVarDetailMenu(key string, page int, editing, pr
 		text += "\n\n<i>Send a valid value for the above Var.</i> <b>Timeout:</b> 60 sec"
 		btn.IButtonStyled("Stop Edit", fmt.Sprintf("botset editvar %s %d", key, page), "danger")
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("botset var %d", page), "primary")
-		btn.IButtonStyled("❌", "botset close", "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("botset var %d", page), "primary")
+		btn.IButtonStyled("Close", "botset close", "danger")
 		btn.Row()
 		return text, btn
 	}
@@ -535,8 +535,8 @@ func (m *BotSettingsModule) buildVarDetailMenu(key string, page int, editing, pr
 		btn.IButtonStyled("Reset", fmt.Sprintf("botset resetvar %s %d", key, page), "danger")
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("botset var %d", page), "primary")
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("botset var %d", page), "primary")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 	return text, btn
 }
@@ -674,8 +674,8 @@ func (m *BotSettingsModule) buildAriaMenu() (string, *telegram.ButtonMaker) {
 		"<i>Optimized for peak network throughput on free tier VPS servers.</i>"
 
 	btn := telegram.NewButtonMaker()
-	btn.IButtonStyled("◀️", "botset back", "primary")
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Back", "botset back", "primary")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 	return text, btn
 }
@@ -744,8 +744,8 @@ func (m *BotSettingsModule) buildPrivateMenu() (string, *telegram.ButtonMaker) {
 	text = strings.TrimSuffix(text, "\n") + "</blockquote>\n\n" +
 		"<i>➲ To add or replace a file, send it as a document to the bot.\n➲ To delete one, press its 🗑 button.</i>"
 	btn.Row()
-	btn.IButtonStyled("◀️", "botset back", "primary")
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Back", "botset back", "primary")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 	return text, btn
 }
@@ -794,8 +794,8 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 		btn := telegram.NewButtonMaker()
 		btn.IButtonStyled("Stop Edit", "botset ie", "danger")
 		btn.Row()
-		btn.IButtonStyled("◀️", "botset back", "primary")
-		btn.IButtonStyled("❌", "botset close", "danger")
+		btn.IButtonStyled("Back", "botset back", "primary")
+		btn.IButtonStyled("Close", "botset close", "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -1030,7 +1030,7 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 			"Set Shortener Domain", cur)
 		btn := telegram.NewButtonMaker()
 		btn.IButtonStyled("Cancel", "botset shortener", "danger")
-		btn.IButtonStyled("◀️", "botset shortener", "primary")
+		btn.IButtonStyled("Back", "botset shortener", "primary")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, promptText, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Send shortener domain within 60s...", false)
@@ -1047,7 +1047,7 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 			"Set Shortener API Key", cur)
 		btn := telegram.NewButtonMaker()
 		btn.IButtonStyled("Cancel", "botset shortener", "danger")
-		btn.IButtonStyled("◀️", "botset shortener", "primary")
+		btn.IButtonStyled("Back", "botset shortener", "primary")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, promptText, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Send shortener API key within 60s...", false)
@@ -1064,7 +1064,7 @@ func (m *BotSettingsModule) HandleCallback(ctx context.Context, peer tg.InputPee
 			"Custom Token Validity", cur)
 		btn := telegram.NewButtonMaker()
 		btn.IButtonStyled("Cancel", "botset shortener", "danger")
-		btn.IButtonStyled("◀️", "botset shortener", "primary")
+		btn.IButtonStyled("Back", "botset shortener", "primary")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, promptText, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Send validity duration within 60s...", false)
@@ -1150,8 +1150,8 @@ func (m *BotSettingsModule) buildShortenerMenu() (string, *telegram.ButtonMaker)
 	}
 	btn.Row()
 
-	btn.IButtonStyled("◀️", "botset back", "primary")
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Back", "botset back", "primary")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 
 	return sb.String(), btn

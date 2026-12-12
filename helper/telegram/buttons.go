@@ -252,7 +252,7 @@ func (b *ButtonMaker) Rows(cols int) [][]InlineButton {
 // Only userID can use it.
 func CloseMarkup(userID int64) tg.ReplyMarkupClass {
 	btn := NewButtonMaker()
-	btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", userID), "danger")
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", userID), "danger")
 	btn.Row()
 	return btn.BuildMenu(1)
 }

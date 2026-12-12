@@ -170,8 +170,8 @@ func (m *BotSettingsModule) buildIEMenu(note string) (string, *telegram.ButtonMa
 	btn.IButton("📤 Export", "botset export")
 	btn.IButton("📥 Import", "botset prompt_import")
 	btn.Row()
-	btn.IButtonStyled("◀️", "botset back", "primary")
-	btn.IButtonStyled("❌", "botset close", "danger")
+	btn.IButtonStyled("Back", "botset back", "primary")
+	btn.IButtonStyled("Close", "botset close", "danger")
 	btn.Row()
 	return text, btn
 }

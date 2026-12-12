@@ -130,7 +130,7 @@ func (st *vtState) trackText(kind, v string) string {
 func (st *vtState) streamPage(b *telegram.ButtonMaker) (string, bool) {
 	back := func() {
 		b.Row()
-		b.IButtonStyled("◀️", fmt.Sprintf("vtool %d back", st.user), "primary")
+		b.IButtonStyled("Back", fmt.Sprintf("vtool %d back", st.user), "primary")
 		b.Row()
 	}
 	list := func(kind, action, cur string, allBtn bool) {
@@ -195,7 +195,7 @@ func (st *vtState) streamPage(b *telegram.ButtonMaker) (string, bool) {
 			b.IButton("⫸", fmt.Sprintf("vtool %d trlp %d", st.user, (pg+1)%pages))
 			b.Row()
 		}
-		b.IButtonStyled("◀️", fmt.Sprintf("vtool %d translate", st.user), "primary")
+		b.IButtonStyled("Back", fmt.Sprintf("vtool %d translate", st.user), "primary")
 		b.Row()
 		return "㊂ <b><u>Video Tools : Translate To</u></b>\n\n<i>Choose the language of the translation.</i>", true
 	case "translate":

@@ -69,9 +69,9 @@ func helpMenu(uid int64, back bool) *telegram.ButtonMaker {
 	btn.IButton("Owner & Sudos", fmt.Sprintf("start_hg %d admin", uid))
 	btn.Row()
 	if back {
-		btn.IButtonStyled("◀️", fmt.Sprintf("start_back %d", uid), "primary")
+		btn.IButtonStyled("Back", fmt.Sprintf("start_back %d", uid), "primary")
 	}
-	btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", uid), "danger")
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", uid), "danger")
 	btn.Row()
 	return btn
 }
@@ -242,11 +242,11 @@ func (m *HelpModule) getStatsView(key string, targetUID int64) (string, *telegra
 		btn.IButton("Repo Stats", fmt.Sprintf("stats %d strepo", targetUID))
 		btn.IButton("Bot Limits", fmt.Sprintf("stats %d botlimits", targetUID))
 		btn.Row()
-		btn.IButtonStyled("❌", fmt.Sprintf("stats %d close", targetUID), "danger")
+		btn.IButtonStyled("Close", fmt.Sprintf("stats %d close", targetUID), "danger")
 		msg = "⌬ <b><i>Bot & OS Statistics!</i></b>"
 	} else {
-		btn.IButtonStyled("◀️", fmt.Sprintf("stats %d home", targetUID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("stats %d close", targetUID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("stats %d home", targetUID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("stats %d close", targetUID), "danger")
 
 		switch key {
 		case "stbot":
@@ -299,8 +299,8 @@ func (m *HelpModule) HandleStatsCallback(ctx context.Context, peer tg.InputPeerC
 		btn := telegram.NewButtonMaker()
 		btn.IButton("Full Help", fmt.Sprintf("start_full %d", fromUID))
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("start_back %d", fromUID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", fromUID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("start_back %d", fromUID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", fromUID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, shortHelpText(), btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -329,8 +329,8 @@ func (m *HelpModule) HandleStatsCallback(ctx context.Context, peer tg.InputPeerC
 			return
 		}
 		btn := telegram.NewButtonMaker()
-		btn.IButtonStyled("◀️", fmt.Sprintf("start_hg %d home", fromUID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", fromUID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("start_hg %d home", fromUID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", fromUID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -426,7 +426,7 @@ func (m *HelpModule) HandleLog(ctx context.Context, peer tg.InputPeerClass, msg 
 	btn.Row()
 	btn.IButton("Web Paste", fmt.Sprintf("start_logpaste %d", msg.UserID))
 	btn.Row()
-	btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", msg.UserID), "danger")
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", msg.UserID), "danger")
 	btn.Row()
 	if _, err := m.sender.SendDocumentBytes(ctx, peer, "log.txt", data, logCaption(), msg.MessageID, btn.BuildMenu(1)); err != nil {
 		_, _ = m.sender.SendMessage(ctx, peer, fmt.Sprintf("× <b>Could not send the log:</b> <code>%s</code>", telegram.EscapeHTML(err.Error())), msg.MessageID, nil)
@@ -503,7 +503,7 @@ func (m *HelpModule) logButton(ctx context.Context, peer tg.InputPeerClass, quer
 		btn.UButton("📨 Web Paste", link)
 	}
 	btn.Row()
-	btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", uid), "danger")
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", uid), "danger")
 	btn.Row()
 	_ = m.sender.EditMessage(ctx, peer, msgID, logCaption(), btn.BuildMenu(1))
 }

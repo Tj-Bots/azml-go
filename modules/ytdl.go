@@ -277,9 +277,9 @@ func (p *ytdlPending) header(title string) string {
 func (p *ytdlPending) footer(btn *telegram.ButtonMaker, back string) {
 	btn.Row()
 	if back != "" {
-		btn.IButtonStyled("◀️", p.cb(back), "primary")
+		btn.IButtonStyled("Back", p.cb(back), "primary")
 	}
-	btn.IButtonStyled("❌", p.cb("cancel"), "danger")
+	btn.IButtonStyled("Close", p.cb("cancel"), "danger")
 	btn.Row()
 }
 

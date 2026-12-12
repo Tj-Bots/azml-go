@@ -124,7 +124,7 @@ func cmdHelpMenu(kind string, uid int64, page int) (string, *telegram.ButtonMake
 		}
 		btn.Row()
 	}
-	btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", uid), "danger")
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", uid), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -142,8 +142,8 @@ func cmdHelpItem(kind string, uid int64, item, page int) (string, *telegram.Butt
 	}
 	text = strings.ReplaceAll(text, "/cmd", helpCmd(kind))
 	btn := telegram.NewButtonMaker()
-	btn.IButtonStyled("◀️", fmt.Sprintf("chelp %d %s p %d", uid, kind, page), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", uid), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("chelp %d %s p %d", uid, kind, page), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", uid), "danger")
 	btn.Row()
 	return text, btn
 }

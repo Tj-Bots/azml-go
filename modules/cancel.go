@@ -150,7 +150,7 @@ func (m *CancelModule) HandleCancelAll(ctx context.Context, peer tg.InputPeerCla
 	btn.IButtonStyled("◈ "+telegram.ToSmallCaps("Queued Dl"), "canall queueddl", "primary")
 	btn.IButtonStyled("◈ "+telegram.ToSmallCaps("Queued Up"), "canall queueup", "primary")
 	btn.IButtonStyled("× "+telegram.ToSmallCaps("All Tasks"), "canall all", "danger")
-	btn.IButtonStyled("❌", "canall close", "danger")
+	btn.IButtonStyled("Close", "canall close", "danger")
 
 	id, _ := m.sender.SendMessageWithButtons(ctx, peer, "<b>Choose tasks to cancel:</b>", msg.MessageID, btn, 2)
 	autoDeletePair(m.sender, peer, id, msg.MessageID) // like the Python bot (cancel_all menu)

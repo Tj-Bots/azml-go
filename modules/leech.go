@@ -2858,7 +2858,7 @@ func retryMarkup(msg *types.MessageContext) tg.ReplyMarkupClass {
 	retryMu.Unlock()
 	btn := telegram.NewButtonMaker()
 	btn.IButtonStyled("🔄 Retry", fmt.Sprintf("retry %d %s", msg.UserID, key), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", msg.UserID), "danger")
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", msg.UserID), "danger")
 	btn.Row()
 	return btn.BuildMenu(2)
 }

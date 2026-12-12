@@ -133,7 +133,7 @@ func (m *GDriveToolsModule) HandleList(ctx context.Context, peer tg.InputPeerCla
 	for _, k := range [][2]string{{"Files", "f"}, {"Folders", "d"}, {"Both", "b"}} {
 		btn.IButton(k[0], fmt.Sprintf("gdl %d %s", msg.UserID, k[1]))
 	}
-	btn.IButtonStyled("❌ Cancel", fmt.Sprintf("gdl %d c", msg.UserID), "danger")
+	btn.IButtonStyled("Cancel", fmt.Sprintf("gdl %d c", msg.UserID), "danger")
 	text := "㊂ <b><u>GDrive Search :</u></b>\n\n<blockquote><b>➲ Query :</b> <code>" + telegram.EscapeHTML(q) + "</code></blockquote>\n<i>Choose what to search for:</i>"
 	id, err := m.sender.SendMessageWithButtons(ctx, peer, text, msg.MessageID, btn, 3)
 	if err != nil || id == 0 {
@@ -200,7 +200,7 @@ func (m *GDriveToolsModule) HandleListCallback(ctx context.Context, peer tg.Inpu
 			fmt.Sprintf("<b>╰</b> <b>Results :</b> %d</blockquote>", len(res))
 		btn := telegram.NewButtonMaker()
 		btn.UButtonStyled("🔍 View Results", link, "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("start_close %d", fromUID), "danger")
+		btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", fromUID), "danger")
 		_ = m.sender.EditMessageWithButtons(bg, peer, msgID, text, btn, 2)
 	}()
 }

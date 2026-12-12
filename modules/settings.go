@@ -374,7 +374,7 @@ func (m *SettingsModule) buildMainMenu(u *types.UserSettings, name string) (stri
 		btn.IButtonStyled("Reset Setting", fmt.Sprintf("userset %d reset_all", u.UserID), "danger")
 		btn.Row()
 	}
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -562,8 +562,8 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 	toggle("Auto Leech", u.AutoLeech, fmt.Sprintf("userset %d autoleech", u.UserID))
 	toggle("Thumb Watermark", u.WMOn, fmt.Sprintf("userset %d lwm", u.UserID))
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d main", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d main", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 
 	return text, btn
@@ -589,8 +589,8 @@ func (m *SettingsModule) buildAutoLeechMenu(u *types.UserSettings) (string, *tel
 	btn.Row()
 	toggle("Auto Flags", u.AutoFlags != "", fmt.Sprintf("userset %d alflags", u.UserID))
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -808,8 +808,8 @@ func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *tele
 		btn.IButtonStyled("Reset Metadata", fmt.Sprintf("userset %d lmeta_reset", u.UserID), "danger")
 		btn.Row()
 	}
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -858,8 +858,8 @@ func subMenuButtons(btn *telegram.ButtonMaker, uid int64, name, editAction, delA
 		btn.IButton("↻ Delete", fmt.Sprintf("userset %d %s", uid, delAction))
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d %s", uid, back), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", uid), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d %s", uid, back), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", uid), "danger")
 	btn.Row()
 }
 
@@ -903,8 +903,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 			btn := telegram.NewButtonMaker()
 			btn.IButton("Stop Change", fmt.Sprintf("userset %d mt_%s", u.UserID, k))
 			btn.Row()
-			btn.IButtonStyled("◀️", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
-			btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+			btn.IButtonStyled("Back", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
+			btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 			btn.Row()
 			_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n➲ <i>"+mirrorTexts[k].ask+"</i>\n<b>Timeout:</b> 60 sec", btn, 2)
 			_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -957,8 +957,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn := telegram.NewButtonMaker()
 		btn.IButton("Stop Change", fmt.Sprintf("userset %d iesettings", u.UserID))
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d universal", u.UserID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n➲ <i>Send the file <code>"+UserSettingsFileName+"</code> (from Export of any bot) within 60 seconds.</i>", btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -990,8 +990,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn := telegram.NewButtonMaker()
 		btn.IButton("Stop Change", fmt.Sprintf("userset %d gdtools", u.UserID))
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d gdtools", u.UserID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d gdtools", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n➲ <i>Send your <code>token.pickle</code> within 60 seconds.</i>", btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -1030,8 +1030,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn := telegram.NewButtonMaker()
 		btn.IButton("Stop Change", fmt.Sprintf("userset %d rcc", u.UserID))
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n➲ <i>Send your <code>rclone.conf</code> file within 60 seconds.</i>", btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -1048,7 +1048,7 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn.IButtonStyled("✓", fmt.Sprintf("userset %d lmeta_reset_now y", u.UserID), "success")
 		btn.IButtonStyled("✘", fmt.Sprintf("userset %d lmeta_reset_now n", u.UserID), "danger")
 		btn.Row()
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, "Do you want to Reset Metadata ?", btn, 2)
 	case "lmeta_reset_now":
@@ -1067,7 +1067,7 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn.IButtonStyled("✓", fmt.Sprintf("userset %d reset_now y", u.UserID), "success")
 		btn.IButtonStyled("✘", fmt.Sprintf("userset %d reset_now n", u.UserID), "danger")
 		btn.Row()
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, "Do you want to Reset Settings ?", btn, 2)
 	case "reset_now":
@@ -1249,8 +1249,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 			btn.IButton("↻ Delete", fmt.Sprintf("userset %d dthumb", u.UserID))
 		}
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\nSend a photo to save it as custom thumbnail.\n<b>Timeout:</b> 60 sec", btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -1491,8 +1491,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn := telegram.NewButtonMaker()
 		btn.IButton("Stop Change", fmt.Sprintf("userset %d %s", u.UserID, key))
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d universal", u.UserID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n"+prompt, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -1525,8 +1525,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn := telegram.NewButtonMaker()
 		btn.IButton("Stop Change", fmt.Sprintf("userset %d %s", u.UserID, key))
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d universal", u.UserID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n"+prompt, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -1610,8 +1610,8 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		btn := telegram.NewButtonMaker()
 		btn.IButton("Stop Change", fmt.Sprintf("userset %d ddlhost %s", u.UserID, h.ID))
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d ddlservers", u.UserID), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d ddlservers", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 		btn.Row()
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n"+h.Prompt+"\n<b>Timeout:</b> 60 sec", btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Send the key...", false)
@@ -1858,8 +1858,8 @@ func (m *SettingsModule) buildCapFontMenu(u *types.UserSettings) (string, *teleg
 		}
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -1900,8 +1900,8 @@ func (m *SettingsModule) buildDDLServersMenu(u *types.UserSettings) (string, *te
 		}
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2001,8 +2001,8 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 	} else if p.page == "lwm_text" {
 		back = "lwm"
 	}
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d %s", u.UserID, back), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d %s", u.UserID, back), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n"+p.ask+"\n<b>Timeout:</b> 60 sec", btn, 2)
 	_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -2018,8 +2018,8 @@ func stdMenuButtons(btn *telegram.ButtonMaker, uid int64, name, editAction, delA
 		btn.IButton("↻ Delete", fmt.Sprintf("userset %d %s", uid, delAction))
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", uid), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", uid), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", uid), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", uid), "danger")
 	btn.Row()
 }
 
@@ -2028,7 +2028,7 @@ func (m *SettingsModule) buildDDLHostMenu(u *types.UserSettings, hostID string) 
 	h, ok := ext.FindMirrorHost(hostID)
 	btn := telegram.NewButtonMaker()
 	if !ok {
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
 		return "Unknown host", btn
 	}
 	has := u.DDLKeys[h.ID] != ""
@@ -2065,8 +2065,8 @@ func (m *SettingsModule) buildDDLHostMenu(u *types.UserSettings, hostID string) 
 		}
 		btn.Row()
 	}
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d ddlservers", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d ddlservers", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2108,8 +2108,8 @@ func (m *SettingsModule) buildChoiceMenu(u *types.UserSettings, title, label, cu
 		}
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2160,8 +2160,8 @@ func (m *SettingsModule) buildUniversalMenu(u *types.UserSettings) (string, *tel
 	}
 	btn.IButton("Import/Export", fmt.Sprintf("userset %d iesettings", u.UserID))
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d main", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d main", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2206,8 +2206,8 @@ func (m *SettingsModule) buildYtdlSettingMenu(u *types.UserSettings, key, note s
 		text += "\n\n" + note
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d universal", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2253,8 +2253,8 @@ func (m *SettingsModule) buildExtraMenu(u *types.UserSettings, key, note string)
 		text += "\n\n" + note
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d universal", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2404,8 +2404,8 @@ func (m *SettingsModule) buildRcloneMenu(u *types.UserSettings, note string) (st
 	toggle("RClone Path", u.RclonePath != "", fmt.Sprintf("userset %d mt_rcpath", u.UserID))
 	toggle("RClone Flags", u.RcloneFlags != "", fmt.Sprintf("userset %d mt_rcflags", u.UserID))
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2472,8 +2472,8 @@ func (m *SettingsModule) buildMirrorHostMenu(u *types.UserSettings) (string, *te
 	btn.IButton(map[bool]string{true: "Swap to OWNER token", false: "Swap to USER token"}[u.UserTokens], fmt.Sprintf("userset %d usertokens", u.UserID))
 	toggle("Stop Duplicate", u.StopDupOn(cfg.StopDuplicate), fmt.Sprintf("userset %d stop_duplicate", u.UserID))
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d main", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d main", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2547,8 +2547,8 @@ func (m *SettingsModule) buildRenameMenu(u *types.UserSettings) (string, *telegr
 	btn.Row()
 	toggle("Remname", u.MRemname != "", fmt.Sprintf("userset %d mt_mremname", u.UserID))
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2576,8 +2576,8 @@ func (m *SettingsModule) buildMirrorTextMenu(u *types.UserSettings, key, note st
 	if back == "" {
 		back = "mirror"
 	}
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d %s", u.UserID, back), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d %s", u.UserID, back), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -2627,8 +2627,8 @@ func (m *SettingsModule) buildGDToolsMenu(u *types.UserSettings, note string) (s
 	toggle("GDrive ID", u.GDriveID != "", fmt.Sprintf("userset %d mt_gdid", u.UserID))
 	toggle("Index URL", u.IndexURL != "", fmt.Sprintf("userset %d mt_gdindex", u.UserID))
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d mirror", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
 	btn.Row()
 	return text, btn
 }

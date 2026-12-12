@@ -73,8 +73,8 @@ func (m *SettingsModule) buildWMMenu(u *types.UserSettings) (string, *telegram.B
 		btn.IButtonStyled("Reset Watermark", fmt.Sprintf("userset %d wm_reset", uid), "danger")
 	}
 	btn.Row()
-	btn.IButtonStyled("◀️", fmt.Sprintf("userset %d leech", uid), "primary")
-	btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", uid), "danger")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", uid), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", uid), "danger")
 	btn.Row()
 	return text, btn
 }
@@ -173,8 +173,8 @@ func (m *SettingsModule) handleWMCallback(ctx context.Context, peer tg.InputPeer
 			btn.IButton("↻ Delete", fmt.Sprintf("userset %d del_wmlogo", uid))
 		}
 		btn.Row()
-		btn.IButtonStyled("◀️", fmt.Sprintf("userset %d lwm", uid), "primary")
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", uid), "danger")
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d lwm", uid), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", uid), "danger")
 		btn.Row()
 		show(text+"\n\nSend a photo or a PNG image to save it as the watermark logo.\n<b>Timeout:</b> 60 sec", btn, "")
 	case "wm_vlogo":
@@ -217,7 +217,7 @@ func (m *SettingsModule) handleWMCallback(ctx context.Context, peer tg.InputPeer
 		btn.IButtonStyled("✓", fmt.Sprintf("userset %d wm_reset_now y", uid), "success")
 		btn.IButtonStyled("✘", fmt.Sprintf("userset %d wm_reset_now n", uid), "danger")
 		btn.Row()
-		btn.IButtonStyled("❌", fmt.Sprintf("userset %d close", uid), "danger")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", uid), "danger")
 		btn.Row()
 		show("Do you want to Reset Watermark ?", btn, "")
 	case "wm_reset_now":

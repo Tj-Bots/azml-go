@@ -207,7 +207,7 @@ func (st *vtState) menu() (string, *telegram.ButtonMaker) {
 	b := telegram.NewButtonMaker()
 	back := func() {
 		b.Row()
-		b.IButtonStyled("◀️", fmt.Sprintf("vtool %d back", st.user), "primary")
+		b.IButtonStyled("Back", fmt.Sprintf("vtool %d back", st.user), "primary")
 		b.Row()
 	}
 	switch st.wait {
@@ -309,10 +309,10 @@ func (st *vtState) menu() (string, *telegram.ButtonMaker) {
 	if len(chosen) > 0 {
 		b.IButtonStyled("Reset", fmt.Sprintf("vtool %d reset", st.user), "danger")
 		b.Row()
-		b.IButtonStyled("❌", fmt.Sprintf("vtool %d close", st.user), "danger")
+		b.IButtonStyled("Close", fmt.Sprintf("vtool %d close", st.user), "danger")
 		b.IButtonStyled("Continue ▶", fmt.Sprintf("vtool %d done", st.user), "success")
 	} else {
-		b.IButtonStyled("❌", fmt.Sprintf("vtool %d close", st.user), "danger")
+		b.IButtonStyled("Close", fmt.Sprintf("vtool %d close", st.user), "danger")
 	}
 	b.Row()
 	lines := "<b>╭</b> <b>Selected:</b> None"

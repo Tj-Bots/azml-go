@@ -186,3 +186,48 @@ func TMDBLangName(code string) string {
 	}
 	return strings.ToUpper(code)
 }
+
+// TMDBInfo: the facts shown above a poster (score, genres, runtime, synopsis...).
+type TMDBInfo struct {
+	Score    int // 0-100, 0 = no votes
+	Status   string
+	Runtime  int // minutes (movie, or an episode of a show)
+	Language string
+	Genres   []string
+	Seasons  int
+	Episodes int
+	Overview string
+}
+
+// TMDBTitleInfo fetches the details of a movie or show (English).
+func TMDBTitleInfo(ctx context.Context, mediaType string, id int) (*TMDBInfo, error) {
+	var r struct {
+		VoteAverage float64 `json:"vote_average"`
+		VoteCount   int     `json:"vote_count"`
+		Status      string  `json:"status"`
+		Runtime     int     `json:"runtime"`
+		EpisodeRun  []int   `json:"episode_run_time"`
+		OrigLang    string  `json:"original_language"`
+		Overview    string  `json:"overview"`
+		Seasons     int     `json:"number_of_seasons"`
+		Episodes    int     `json:"number_of_episodes"`
+		Genres      []struct {
+			Name string `json:"name"`
+		} `json:"genres"`
+	}
+	if err := tmdbGet(ctx, fmt.Sprintf("/%s/%d", mediaType, id), url.Values{"language": {"en-US"}}, &r); err != nil {
+		return nil, err
+	}
+	in := &TMDBInfo{Status: r.Status, Runtime: r.Runtime, Language: TMDBLangName(r.OrigLang),
+		Seasons: r.Seasons, Episodes: r.Episodes, Overview: strings.TrimSpace(r.Overview)}
+	if r.VoteCount > 0 {
+		in.Score = int(r.VoteAverage*10 + 0.5)
+	}
+	if in.Runtime == 0 && len(r.EpisodeRun) > 0 {
+		in.Runtime = r.EpisodeRun[0]
+	}
+	for _, g := range r.Genres {
+		in.Genres = append(in.Genres, g.Name)
+	}
+	return in, nil
+}

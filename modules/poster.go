@@ -36,6 +36,7 @@ type posterSession struct {
 	kind   string
 	lang   string // "all", a language code, or "xx" = no text
 	idx    int
+	info   *ext.TMDBInfo // facts of the selected title (nil if TMDB gave none)
 	at     time.Time
 	busy   bool
 }
@@ -224,6 +225,7 @@ func posterResultsView(sid string, s *posterSession) (string, *telegram.ButtonMa
 func (m *LeechModule) posterOpen(ctx context.Context, peer tg.InputPeerClass, sid string, s *posterSession, i, msgID int, queryID int64) {
 	t := s.titles[i]
 	p, b, _, err := ext.TMDBTitleImages(ctx, t.MediaType, t.ID)
+	info, _ := ext.TMDBTitleInfo(ctx, t.MediaType, t.ID) // the facts are a bonus: no error shown
 	if err != nil {
 		if queryID != 0 {
 			_ = m.sender.AnswerCallback(ctx, queryID, "Could not load this image, try another one.", true)
@@ -237,7 +239,7 @@ func (m *LeechModule) posterOpen(ctx context.Context, peer tg.InputPeerClass, si
 		return
 	}
 	posterMu.Lock()
-	s.sel, s.images, s.idx = i, map[string][]ext.TMDBImage{"p": p, "b": b}, 0
+	s.sel, s.images, s.idx, s.info = i, map[string][]ext.TMDBImage{"p": p, "b": b}, 0, info
 	s.kind = "p"
 	if len(p) == 0 {
 		s.kind = "b"
@@ -328,15 +330,8 @@ func posterImageView(sid string, s *posterSession) (string, string, *telegram.Bu
 	if im.Width >= im.Height {
 		orient = "Landscape"
 	}
-	tmdbURL := fmt.Sprintf("https://www.themoviedb.org/%s/%d", t.MediaType, t.ID)
-	text := fmt.Sprintf("<b>%s (%s)</b>\n\n"+
-		"<blockquote><b>╭</b> <b>TMDB :</b> <a href='%s'>tmdb.org/%s/%d</a>\n"+
-		"┠ <b>Type :</b> <i>%s · %s</i>\n"+
-		"┠ <b>Language :</b> <i>%s</i>\n"+
-		"┠ <b>Size :</b> <code>%d x %d</code>\n"+
-		"<b>╰</b> <b>Image :</b> <code>%d/%d</code></blockquote>",
-		telegram.EscapeHTML(t.Name), posterYear(t.Year), tmdbURL, t.MediaType, t.ID,
-		posterKindName[s.kind], orient, ext.TMDBLangName(im.Lang), im.Width, im.Height, s.idx+1, n)
+	imgLine := fmt.Sprintf("%s · %s · %dx%d · %s · %d/%d", posterKindName[s.kind], orient, im.Width, im.Height, ext.TMDBLangName(im.Lang), s.idx+1, n)
+	text := posterInfoText(t, s.info, imgLine)
 
 	btn := telegram.NewButtonMaker()
 	for _, k := range []string{"p", "b"} {
@@ -546,7 +541,7 @@ func (m *LeechModule) HandlePosterCallback(ctx context.Context, peer tg.InputPee
 			list = s.images[s.kind]
 		}
 		im := list[s.idx%len(list)]
-		t, kind := s.titles[s.sel], s.kind
+		t, kind, info := s.titles[s.sel], s.kind, s.info
 		posterMu.Unlock()
 		_ = m.sender.AnswerCallback(ctx, queryID, "Sending the original file...", false)
 		dctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -575,10 +570,58 @@ func (m *LeechModule) HandlePosterCallback(ctx context.Context, peer tg.InputPee
 			yr = "NA"
 		}
 		name := fmt.Sprintf("%s_%s_%s_%dx%d.jpg", safe, yr, posterKindName[kind], im.Width, im.Height)
-		caption := fmt.Sprintf("<b>%s (%s)</b>\n<blockquote><b>╰</b> <code>%s · %s · %dx%d · %s</code></blockquote>",
-			telegram.EscapeHTML(t.Name), posterYear(t.Year), posterKindName[kind], orient, im.Width, im.Height, ext.TMDBLangName(im.Lang))
+		caption := posterInfoText(t, info, fmt.Sprintf("%s · %s · %dx%d · %s", posterKindName[kind], orient, im.Width, im.Height, ext.TMDBLangName(im.Lang)))
 		_, _ = m.sender.SendDocumentBytes(context.Background(), peer, name, body, caption, msgID, nil)
 	default:
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
 	}
+}
+
+// posterInfoText: the title card in the style of /anime: a header, "• Label: value" lines, the
+// synopsis in a short collapsed quote, then TMDB and the image. Lines without data are left out.
+func posterInfoText(t ext.TMDBTitle, in *ext.TMDBInfo, imgLine string) string {
+	var sb strings.Builder
+	line := func(label, val string) {
+		if val != "" {
+			sb.WriteString(fmt.Sprintf("• <b>%s:</b> <code>%s</code>\n", label, telegram.EscapeHTML(val)))
+		}
+	}
+	sb.WriteString(fmt.Sprintf("⌬ <b><u>%s (%s)</u></b>\n", telegram.EscapeHTML(t.Name), posterYear(t.Year)))
+	kind := "Movie"
+	if t.MediaType == "tv" {
+		kind = "TV Series"
+	}
+	if in != nil && in.Score > 0 {
+		line("Score", fmt.Sprintf("%d%%", in.Score))
+	}
+	line("Type", kind)
+	if in != nil {
+		line("Status", in.Status)
+		if t.MediaType == "tv" && in.Seasons > 0 {
+			val := fmt.Sprintf("%d", in.Seasons)
+			if in.Episodes > 0 {
+				val += fmt.Sprintf(" (%d episodes)", in.Episodes)
+			}
+			line("Seasons", val)
+		}
+		if in.Runtime > 0 {
+			rt := fmt.Sprintf("%d min", in.Runtime)
+			if in.Runtime >= 60 {
+				rt = fmt.Sprintf("%dh %02dm", in.Runtime/60, in.Runtime%60)
+			}
+			line("Runtime", rt)
+		}
+		line("Language", in.Language)
+		line("Genres", strings.Join(in.Genres, ", "))
+		if in.Overview != "" {
+			ov := []rune(in.Overview)
+			if len(ov) > 250 {
+				ov = append(ov[:250], '…')
+			}
+			sb.WriteString("\n• <b>Synopsis:</b>\n<blockquote expandable>" + telegram.EscapeHTML(string(ov)) + "</blockquote>")
+		}
+	}
+	sb.WriteString(fmt.Sprintf("\n• <b>TMDB:</b> <a href='https://www.themoviedb.org/%s/%d'>tmdb.org/%s/%d</a>\n", t.MediaType, t.ID, t.MediaType, t.ID))
+	sb.WriteString(fmt.Sprintf("• <b>Image:</b> <code>%s</code>", telegram.EscapeHTML(imgLine)))
+	return sb.String()
 }

@@ -1,6 +1,7 @@
 package modules
 
 import (
+	"azml-go/helper/ext"
 	"strings"
 	"testing"
 )
@@ -23,5 +24,18 @@ func TestYtOpt(t *testing.T) {
 	}
 	if r, j := splitYtOpt("/ytdl https://a.b -opt 720"); j != "" || r == "" {
 		t.Error("plain -opt must stay")
+	}
+}
+
+func TestPosterInfoText(t *testing.T) {
+	ti := ext.TMDBTitle{ID: 1, MediaType: "tv", Name: "Show <1>", Year: "2008"}
+	out := posterInfoText(ti, &ext.TMDBInfo{Score: 89, Status: "Ended", Seasons: 5, Episodes: 62, Runtime: 47, Language: "English", Genres: []string{"Drama", "Crime"}, Overview: "A story."}, "Poster · 1/2")
+	for _, w := range []string{"⌬ <b><u>Show &lt;1&gt; (2008)", "Score:</b> <code>89%", "Seasons:</b>", "5 (62 episodes)", "Drama, Crime", "<blockquote expandable>A story.", "tmdb.org/tv/1"} {
+		if !strings.Contains(out, w) {
+			t.Errorf("missing %q in %s", w, out)
+		}
+	}
+	if o := posterInfoText(ti, nil, "x"); strings.Contains(o, "Score") || strings.Contains(o, "Synopsis") {
+		t.Error(o)
 	}
 }

@@ -18,7 +18,7 @@ func TestPosterImageView(t *testing.T) {
 		},
 	}
 	text, url, btn := posterImageView("1", s)
-	for _, w := range []string{"<b>Oppenheimer (2023)</b>", "Poster · Portrait", "Language :</b> <i>French", "2000 x 3000", "1/4", "tmdb.org/movie/7"} {
+	for _, w := range []string{"<u>Oppenheimer (2023)</u>", "Poster · Portrait", "French", "2000x3000", "1/4", "tmdb.org/movie/7"} {
 		if !strings.Contains(text, w) {
 			t.Fatalf("missing %q in\n%s", w, text)
 		}

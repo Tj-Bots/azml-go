@@ -331,7 +331,7 @@ func posterImageView(sid string, s *posterSession) (string, string, *telegram.Bu
 		orient = "Landscape"
 	}
 	imgLine := fmt.Sprintf("%s · %s · %dx%d · %s · %d/%d", posterKindName[s.kind], orient, im.Width, im.Height, ext.TMDBLangName(im.Lang), s.idx+1, n)
-	text := posterInfoText(t, s.info, imgLine)
+	text := posterInfoText(t, s.info, imgLine, 3500)
 
 	btn := telegram.NewButtonMaker()
 	for _, k := range []string{"p", "b"} {
@@ -570,7 +570,7 @@ func (m *LeechModule) HandlePosterCallback(ctx context.Context, peer tg.InputPee
 			yr = "NA"
 		}
 		name := fmt.Sprintf("%s_%s_%s_%dx%d.jpg", safe, yr, posterKindName[kind], im.Width, im.Height)
-		caption := posterInfoText(t, info, fmt.Sprintf("%s · %s · %dx%d · %s", posterKindName[kind], orient, im.Width, im.Height, ext.TMDBLangName(im.Lang)))
+		caption := posterInfoText(t, info, fmt.Sprintf("%s · %s · %dx%d · %s", posterKindName[kind], orient, im.Width, im.Height, ext.TMDBLangName(im.Lang)), 1000)
 		_, _ = m.sender.SendDocumentBytes(context.Background(), peer, name, body, caption, msgID, nil)
 	default:
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -579,7 +579,7 @@ func (m *LeechModule) HandlePosterCallback(ctx context.Context, peer tg.InputPee
 
 // posterInfoText: the title card in the style of /anime: a header, "• Label: value" lines, the
 // synopsis in a short collapsed quote, then TMDB and the image. Lines without data are left out.
-func posterInfoText(t ext.TMDBTitle, in *ext.TMDBInfo, imgLine string) string {
+func posterInfoText(t ext.TMDBTitle, in *ext.TMDBInfo, imgLine string, limit int) string {
 	var sb strings.Builder
 	line := func(label, val string) {
 		if val != "" {
@@ -614,11 +614,18 @@ func posterInfoText(t ext.TMDBTitle, in *ext.TMDBInfo, imgLine string) string {
 		line("Language", in.Language)
 		line("Genres", strings.Join(in.Genres, ", "))
 		if in.Overview != "" {
+			// the whole synopsis in a collapsed quote; cut only to fit the message limit
+			// (a file caption holds 1024 characters, a message 4096)
+			room := limit - sb.Len() - len(imgLine) - 220
 			ov := []rune(in.Overview)
-			if len(ov) > 250 {
-				ov = append(ov[:250], '…')
+			if room < 80 {
+				ov = nil
+			} else if len(ov) > room {
+				ov = append(ov[:room], '…')
 			}
-			sb.WriteString("\n• <b>Synopsis:</b>\n<blockquote expandable>" + telegram.EscapeHTML(string(ov)) + "</blockquote>")
+			if len(ov) > 0 {
+				sb.WriteString("\n• <b>Synopsis:</b>\n<blockquote expandable>" + telegram.EscapeHTML(string(ov)) + "</blockquote>")
+			}
 		}
 	}
 	sb.WriteString(fmt.Sprintf("\n• <b>TMDB:</b> <a href='https://www.themoviedb.org/%s/%d'>tmdb.org/%s/%d</a>\n", t.MediaType, t.ID, t.MediaType, t.ID))

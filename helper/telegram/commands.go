@@ -32,7 +32,6 @@ type Commands struct {
 	Restart     []string
 	Help        []string
 	Log         []string
-	DBInfo      []string
 	Cover       []string
 	Poster      []string
 	Shell       []string
@@ -184,9 +183,6 @@ func InitCommands() {
 		},
 		Log: []string{
 			"log" + suffix,
-		},
-		DBInfo: []string{
-			"dbinfo" + suffix,
 		},
 		Cover: []string{
 			"cover" + suffix,

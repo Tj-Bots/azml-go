@@ -3,10 +3,8 @@ package ext
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log"
 	"os"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -428,67 +426,4 @@ func (d *DatabaseManager) TakeRunningTasks() []RunningTask {
 	}
 	_, _ = d.tasksCol.DeleteMany(ctx, bson.M{})
 	return out
-}
-
-// DBSummary: a read-only report of what the MongoDB holds: every database with its size and its
-// collections (documents, data size, size on disk), biggest first. It only reads; nothing is changed.
-func (d *DatabaseManager) DBSummary(ctx context.Context) (string, error) {
-	if d == nil || !d.isMongo || d.client == nil {
-		return "", fmt.Errorf("MongoDB is not connected (the bot uses local files)")
-	}
-	cur := d.usersCol.Database().Name()
-	type colInfo struct {
-		name              string
-		count, size, disk int64
-	}
-	fmtSize := func(n int64) string { return GetReadableFileSize(n) }
-	var sb strings.Builder
-	dbs, err := d.client.ListDatabases(ctx, bson.M{})
-	names := []string{cur}
-	sizes := map[string]int64{}
-	if err == nil {
-		names = names[:0]
-		sort.Slice(dbs.Databases, func(i, j int) bool { return dbs.Databases[i].SizeOnDisk > dbs.Databases[j].SizeOnDisk })
-		for _, db := range dbs.Databases {
-			names = append(names, db.Name)
-			sizes[db.Name] = db.SizeOnDisk
-		}
-		sb.WriteString(fmt.Sprintf("Total on disk: %s in %d databases\n\n", fmtSize(dbs.TotalSize), len(dbs.Databases)))
-	} else {
-		sb.WriteString(fmt.Sprintf("(listDatabases is not allowed for this user: %v; showing the bot's database only)\n\n", err))
-	}
-	for _, name := range names {
-		if name == "local" || name == "config" {
-			continue
-		}
-		mark := ""
-		if name == cur {
-			mark = "  <- this bot"
-		}
-		sb.WriteString(fmt.Sprintf("DB %s  (%s)%s\n", name, fmtSize(sizes[name]), mark))
-		colNames, err := d.client.Database(name).ListCollectionNames(ctx, bson.M{})
-		if err != nil {
-			sb.WriteString(fmt.Sprintf("  cannot list collections: %v\n\n", err))
-			continue
-		}
-		var cols []colInfo
-		for _, cn := range colNames {
-			var st struct {
-				Count       int64 `bson:"count"`
-				Size        int64 `bson:"size"`
-				StorageSize int64 `bson:"storageSize"`
-			}
-			if err := d.client.Database(name).RunCommand(ctx, bson.D{{Key: "collStats", Value: cn}}).Decode(&st); err != nil {
-				cols = append(cols, colInfo{name: cn})
-				continue
-			}
-			cols = append(cols, colInfo{cn, st.Count, st.Size, st.StorageSize})
-		}
-		sort.Slice(cols, func(i, j int) bool { return cols[i].disk > cols[j].disk })
-		for _, c := range cols {
-			sb.WriteString(fmt.Sprintf("  %-28s %9d docs  data %-9s disk %s\n", c.name, c.count, fmtSize(c.size), fmtSize(c.disk)))
-		}
-		sb.WriteString("\n")
-	}
-	return sb.String(), nil
 }

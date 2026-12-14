@@ -242,8 +242,11 @@ func tbWait(ctx context.Context, kind string, id int64, onProgress func(TBProgre
 // tbFiles: a direct (CDN) link for every file of a finished item.
 func tbFiles(ctx context.Context, kind string, it *tbItem) ([]ADFile, error) {
 	idParam, path := "torrent_id", "/torrents/requestdl"
-	if kind == "webdl" {
+	switch kind {
+	case "webdl":
 		idParam, path = "web_id", "/webdl/requestdl"
+	case "usenet":
+		idParam, path = "usenet_id", "/usenet/requestdl"
 	}
 	var out []ADFile
 	for _, f := range it.Files {
@@ -319,6 +322,46 @@ func TorBoxTorrent(ctx context.Context, magnetOrFile string, onProgress func(TBP
 		return nil, nil, "", err
 	}
 	files, err := tbFiles(ctx, "torrents", it)
+	if err != nil {
+		cleanup()
+		return nil, nil, it.Name, err
+	}
+	return files, cleanup, it.Name, nil
+}
+
+// TorBoxUsenet: an .nzb file downloaded from Usenet by TorBox (no Usenet traffic from the server);
+// every file with a direct link, a cleanup (removes it from the account) and its name.
+func TorBoxUsenet(ctx context.Context, nzbFile string, onProgress func(TBProgress)) ([]ADFile, func(), string, error) {
+	body, ct, err := tbForm(map[string]string{"as_queued": "false"}, "file", nzbFile)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	data, err := tbCall(ctx, "POST", "/usenet/createusenetdownload", nil, body, ct)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	var cr struct {
+		ID     json.Number `json:"usenetdownload_id"`
+		Queued json.Number `json:"queued_id"`
+	}
+	_ = json.Unmarshal(data, &cr)
+	id, _ := cr.ID.Int64()
+	if id == 0 {
+		if q, _ := cr.Queued.Int64(); q != 0 { // no free slot: it waits on TorBox, not here
+			tbDelete("/usenet/controlusenetdownload", map[string]interface{}{"usenet_id": q, "operation": "delete"})
+			return nil, nil, "", fmt.Errorf("TorBox: all the download slots of the account are busy, try again later")
+		}
+		return nil, nil, "", fmt.Errorf("TorBox: the NZB was not added")
+	}
+	cleanup := tbTrack(func() {
+		tbDelete("/usenet/controlusenetdownload", map[string]interface{}{"usenet_id": id, "operation": "delete"})
+	})
+	it, err := tbWait(ctx, "usenet", id, onProgress)
+	if err != nil {
+		cleanup()
+		return nil, nil, "", err
+	}
+	files, err := tbFiles(ctx, "usenet", it)
 	if err != nil {
 		cleanup()
 		return nil, nil, it.Name, err

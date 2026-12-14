@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -213,5 +215,62 @@ func TestMagnetHashAndCached(t *testing.T) {
 	}
 	if TorBoxCached(context.Background(), "magnet:?xt=urn:btih:"+strings.Repeat("0", 40)) {
 		t.Fatal("not cached")
+	}
+}
+
+func TestTorBoxUsenet(t *testing.T) {
+	deleted := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/usenet/createusenetdownload":
+			_ = r.ParseMultipartForm(1 << 20)
+			f, h, err := r.FormFile("file")
+			if err != nil || !strings.HasSuffix(h.Filename, ".nzb") {
+				fmt.Fprint(w, `{"success":false,"detail":"no nzb"}`)
+				return
+			}
+			_ = f.Close()
+			fmt.Fprint(w, `{"success":true,"data":{"usenetdownload_id":7,"hash":"h","auth_id":"a"}}`)
+		case "/usenet/mylist":
+			fmt.Fprint(w, `{"success":true,"data":{"id":7,"name":"Movie","size":100,"progress":1,"download_state":"cached","download_finished":true,"download_present":true,
+				"files":[{"id":3,"name":"Movie/Movie.mkv","short_name":"Movie.mkv","size":100}]}}`)
+		case "/usenet/requestdl":
+			if r.URL.Query().Get("usenet_id") != "7" {
+				fmt.Fprint(w, `{"success":false,"detail":"bad id"}`)
+				return
+			}
+			fmt.Fprintf(w, `{"success":true,"data":"https://cdn.example/u%s"}`, r.URL.Query().Get("file_id"))
+		case "/usenet/controlusenetdownload":
+			var b map[string]interface{}
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			deleted = fmt.Sprint(b["operation"], " ", b["usenet_id"])
+			fmt.Fprint(w, `{"success":true,"data":null}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	old := tbBase
+	tbBase = srv.URL
+	defer func() { tbBase = old }()
+	cfg := config.Get()
+	ok := cfg.TorBoxAPI
+	cfg.TorBoxAPI = "KEY"
+	defer func() { cfg.TorBoxAPI = ok }()
+
+	nzb := filepath.Join(t.TempDir(), "Movie.nzb")
+	if err := os.WriteFile(nzb, []byte("<nzb/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	files, cleanup, name, err := TorBoxUsenet(context.Background(), nzb, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != "Movie" || len(files) != 1 || files[0].Link != "https://cdn.example/u3" || files[0].Name != "Movie.mkv" {
+		t.Fatalf("got %q %+v", name, files)
+	}
+	cleanup()
+	if deleted != "delete 7" {
+		t.Fatalf("deleted %q", deleted)
 	}
 }

@@ -1399,6 +1399,27 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	ext.ReleaseDownload(taskUID)
 
 	// Critical safeguard: If downloadedPath is a .torrent file, automatically extract and download its real payload!
+	// an .nzb file (a replied file or an .nzb link): TorBox downloads it from Usenet; nothing else can
+	if strings.HasSuffix(strings.ToLower(downloadedPath), ".nzb") {
+		if !m.debridTorrents(msg.UserID) {
+			_ = os.Remove(downloadedPath)
+			m.sendDownloadError(ctx, peer, msg, notifyID, "NZB files need TorBox (TORBOX_API), and access to it for this user.", modeStr, taskStartTime)
+			return
+		}
+		nzbFile := downloadedPath
+		modeStr = "#Leech | #TorBox"
+		uTask.SetInputMode(pythonMode(modeStr, opt))
+		p, err := m.downloadDebridTorrent(ctx, peer, msg, opt.Select, nzbFile, taskDir, uTask)
+		_ = os.Remove(nzbFile)
+		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			m.sendDownloadError(ctx, peer, msg, notifyID, err.Error(), modeStr, taskStartTime)
+			return
+		}
+		downloadedPath = p
+	}
 	if strings.HasSuffix(strings.ToLower(downloadedPath), ".torrent") && cfg.DisableTorrents && !m.debridTorrents(msg.UserID) {
 		m.sendDownloadError(ctx, peer, msg, notifyID, torrentsDisabledMsg, modeStr, taskStartTime)
 		return
@@ -3453,6 +3474,8 @@ func (m *LeechModule) downloadDebrid(ctx context.Context, peer tg.InputPeerClass
 	var err error
 	if web {
 		files, cleanup, name, err = ext.TorBoxWeb(ctx, src, progress)
+	} else if strings.HasSuffix(strings.ToLower(src), ".nzb") { // a Usenet download, done by TorBox
+		files, cleanup, name, err = ext.TorBoxUsenet(ctx, src, progress)
 	} else {
 		files, cleanup, name, err = ext.TorBoxTorrent(ctx, src, progress)
 	}

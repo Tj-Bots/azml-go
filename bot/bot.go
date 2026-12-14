@@ -99,6 +99,7 @@ type BotApp struct {
 	helpHandler           func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	pingHandler           func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	statsHandler          func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
+	dbInfoHandler         func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	logHandler            func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	restartHandler        func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	speedtestHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
@@ -532,6 +533,12 @@ func (b *BotApp) SetTaskExtras(history func(ctx context.Context, peer tg.InputPe
 	b.historyHandler = history
 	b.retryCbHandler = retry
 }
+
+// SetDBInfoHandler: /dbinfo (owner only, read-only summary of the MongoDB).
+func (b *BotApp) SetDBInfoHandler(h func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)) {
+	b.dbInfoHandler = h
+}
+
 func (b *BotApp) SetHelpHandlers(
 	start, help, ping, stats, logH, restart func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext),
 	statsCb func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64),
@@ -1030,6 +1037,10 @@ func (b *BotApp) routeMessage(ctx context.Context, m *tg.Message, entities tg.En
 		if b.statsHandler != nil {
 			b.statsHandler(ctx, peer, msgCtx)
 		}
+	case telegram.MatchCommand(text, telegram.BotCommands.DBInfo, b.botUsername):
+		if b.dbInfoHandler != nil {
+			b.dbInfoHandler(ctx, peer, msgCtx)
+		}
 	case telegram.MatchCommand(text, telegram.BotCommands.Log, b.botUsername):
 		if b.logHandler != nil {
 			b.logHandler(ctx, peer, msgCtx)
@@ -1521,6 +1532,9 @@ func (b *BotApp) registerBotCommands(ctx context.Context) {
 
 	if len(bc.Log) > 0 {
 		addCmd(bc.Log[0], "Get the Bot Log (Owner or Sudo Only)")
+	}
+	if len(bc.DBInfo) > 0 {
+		addCmd(bc.DBInfo[0], "MongoDB summary (Owner Only)")
 	}
 
 	if len(bc.BotSetting) > 1 {

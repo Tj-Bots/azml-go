@@ -433,6 +433,23 @@ func (m *HelpModule) HandleLog(ctx context.Context, peer tg.InputPeerClass, msg 
 	}
 }
 
+// HandleDBInfo: /dbinfo, owner only. A read-only report of what the MongoDB holds (databases,
+// collections, documents, sizes) as a file, to decide what can be cleaned. It changes nothing.
+func (m *HelpModule) HandleDBInfo(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
+	if !telegram.IsOwner(msg.UserID) {
+		_, _ = m.sender.SendMessage(ctx, peer, "Only Owner can use this!", msg.MessageID, nil)
+		return
+	}
+	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	report, err := ext.GetDB().DBSummary(cctx)
+	if err != nil {
+		_, _ = m.sender.SendMessage(ctx, peer, "✘ <b>"+telegram.EscapeHTML(err.Error())+"</b>", msg.MessageID, telegram.CloseMarkup(msg.UserID))
+		return
+	}
+	_, _ = m.sender.SendDocumentBytes(ctx, peer, "mongodb.txt", []byte(report), "㊂ <b>MongoDB Summary</b>\n<i>Read-only: nothing was changed.</i>", msg.MessageID, telegram.CloseMarkup(msg.UserID))
+}
+
 func (m *HelpModule) HandleRestart(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
 	if !telegram.IsOwner(msg.UserID) {
 		_, _ = m.sender.SendMessage(ctx, peer, "Only Owner can restart the bot!", msg.MessageID, nil)

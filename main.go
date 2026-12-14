@@ -316,6 +316,7 @@ func main() {
 		helpMod.HandleRestart,
 		helpMod.HandleStatsCallback,
 	)
+	app.SetDBInfoHandler(helpMod.HandleDBInfo)
 	app.SetExtraHandlers(
 		speedMod.HandleSpeedtest,
 		miMod.HandleMediaInfo,

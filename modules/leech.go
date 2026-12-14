@@ -2407,6 +2407,21 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	// Send completion message into the group / chat where leech was initiated, replying to user's command
 	_, _ = m.sender.SendMessageWithButtons(ctx, peer, groupText, msg.MessageID, finishBtn, 1)
 
+	// a leech from a group with Bot PM: the same finish message (with the links) also goes to the
+	// user's PM, like the Python bot; the files themselves are already there
+	if !opt.IsMirror && msg.ChatID != msg.UserID && botPM {
+		pmText := strings.Replace(groupText, "➲ <b><i>File(s) have been Sent to Bot PM (Private)</i></b>", "➲ <b><i>File(s) have been Sent. Access via Links...</i></b>", 1)
+		pmBtn := telegram.NewButtonMaker()
+		if showSource {
+			pmBtn.UButtonStyled("🔐 Source Link", sourceURL, "primary")
+			pmBtn.Row()
+		}
+		pm := &tg.InputPeerUser{UserID: msg.UserID, AccessHash: telegram.GetUserAccessHash(msg.UserID)}
+		if _, err := m.sender.SendMessageWithButtons(ctx, pm, pmText, 0, pmBtn, 1); err != nil {
+			log.Printf("[Leech] finish message to the PM of %d: %v", msg.UserID, err)
+		}
+	}
+
 	// MIRROR_LOG_ID: the mirror finish message with its buttons (like the Python bot)
 	if opt.IsMirror && cfg.MirrorLogID != 0 && !isExcepChat(msg.ChatID) && !gdUserToken {
 		if lp := m.logPeerFor(ctx, cfg.MirrorLogID); lp != nil {

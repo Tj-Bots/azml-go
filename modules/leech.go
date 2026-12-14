@@ -2230,8 +2230,13 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	if msg.Username == "" {
 		userTag = fmt.Sprintf("<a href=\"tg://user?id=%d\">%s</a>", msg.UserID, telegram.EscapeHTML(msg.SenderName))
 	}
-	sb.WriteString(fmt.Sprintf("<blockquote><b>╭</b> <b>Name:</b> <code>%s</code>\n", telegram.EscapeHTML(mainName)))
-	sb.WriteString(fmt.Sprintf("┠ <b>Size: </b>%s\n", ext.GetReadableFileSize(totalSize)))
+	// the name on top in mono (left to right), an empty line, the tree (in a quote when STATUS_QUOTE is on)
+	qOpen, qClose := "", ""
+	if cfg.StatusQuote {
+		qOpen, qClose = "<blockquote>", "</blockquote>"
+	}
+	sb.WriteString(fmt.Sprintf("\u200e<code>%s</code>\n\n", telegram.EscapeHTML(mainName)))
+	sb.WriteString(fmt.Sprintf("%s<b>╭</b> <b>Size: </b>%s\n", qOpen, ext.GetReadableFileSize(totalSize)))
 	sb.WriteString(fmt.Sprintf("┠ <b>Elapsed: </b>%s\n", ext.GetReadableTime(int64(overallElapsed.Seconds()))))
 	sb.WriteString(fmt.Sprintf("┠ <b>Mode: </b>%s\n", pythonMode(modeStr, opt)))
 	if opt.IsMirror {
@@ -2246,10 +2251,10 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		if typ != "" {
 			sb.WriteString(fmt.Sprintf("┠ <b>Type: </b>%s\n", typ))
 		}
-		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s</blockquote>\n\n", userTag)) // the empty line after the quote, like leech
+		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s%s\n\n", userTag, qClose)) // the empty line after the tree, like leech
 	} else {
 		sb.WriteString(fmt.Sprintf("┠ <b>Total Files: </b>%d\n", len(uploadedNames)))
-		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s</blockquote>\n\n", userTag))
+		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s%s\n\n", userTag, qClose))
 	}
 	_, _ = avgDLSpeed, avgULSpeed
 

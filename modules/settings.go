@@ -1509,6 +1509,30 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 		_ = m.sender.AnswerCallback(ctx, queryID, "Deleted", false)
 
+	case "tbkey":
+		text, btn := m.buildTorBoxKeyMenu(u, "")
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+
+	case "edit_tbkey":
+		ext.SetPendingSettingSession(targetUID, "tbkey", 0, msgID, 60*time.Second)
+		text, _ := m.buildTorBoxKeyMenu(u, "")
+		btn := telegram.NewButtonMaker()
+		btn.IButton("Stop Change", fmt.Sprintf("userset %d tbkey", u.UserID))
+		btn.Row()
+		btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")
+		btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
+		btn.Row()
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text+"\n\n➲ <i>Send your TorBox API key within 60 seconds (your message is deleted at once).</i>", btn, 2)
+		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+
+	case "del_tbkey":
+		u.TorBoxKey = ""
+		_ = ext.DB.SaveUser(u)
+		text, btn := m.buildTorBoxKeyMenu(u, "")
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+		_ = m.sender.AnswerCallback(ctx, queryID, "Deleted", false)
+
 	case "ytopt", "ycookies":
 		text, btn := m.buildYtdlSettingMenu(u, action, "")
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
@@ -1684,6 +1708,8 @@ func (m *SettingsModule) HandleSettingUpdated(ctx context.Context, peer tg.Input
 	switch key {
 	case "megalogin", "ffcmds":
 		text, btn = m.buildExtraMenu(u, key, ext.TakeSettingNote(u.UserID))
+	case "tbkey":
+		text, btn = m.buildTorBoxKeyMenu(u, ext.TakeSettingNote(u.UserID))
 	case "ytopt", "ycookies":
 		text, btn = m.buildYtdlSettingMenu(u, key, "")
 	case "rcc":
@@ -2126,8 +2152,9 @@ func (m *SettingsModule) buildUniversalMenu(u *types.UserSettings) (string, *tel
 		"┠ <b>Daily Leech :</b> <code>%s</code> today\n"+
 		"┠ <b>YT-DLP Options :</b> <i>%s</i>\n"+
 		"┠ <b>YT-DLP Cookies :</b> <i>%s</i>\n"+
+		"┠ <b>TorBox :</b> <i>%s</i>\n"+
 		"<b>╰</b> <b>MediaInfo Mode :</b> <i>%s</i></blockquote>",
-		u.UserID, telegram.EscapeHTML(name), tasks, ext.GetReadableFileSize(dailyBytes), existsText(u.YtOpt != ""), existsText(u.YtCookies != ""), onOff(u.MediaInfoOn(config.Get().ShowMediaInfo)))
+		u.UserID, telegram.EscapeHTML(name), tasks, ext.GetReadableFileSize(dailyBytes), existsText(u.YtOpt != ""), existsText(u.YtCookies != ""), map[bool]string{true: "Own Key", false: "Bot Default"}[u.TorBoxKey != ""], onOff(u.MediaInfoOn(config.Get().ShowMediaInfo)))
 	btn := telegram.NewButtonMaker()
 	if u.YtOpt != "" {
 		btn.IButtonStyled("✓ YT-DLP Options", fmt.Sprintf("userset %d ytopt", u.UserID), "success")
@@ -2140,6 +2167,11 @@ func (m *SettingsModule) buildUniversalMenu(u *types.UserSettings) (string, *tel
 		btn.IButton("YT-DLP Cookies", fmt.Sprintf("userset %d ycookies", u.UserID))
 	}
 	btn.Row()
+	if u.TorBoxKey != "" {
+		btn.IButtonStyled("✓ TorBox Key", fmt.Sprintf("userset %d tbkey", u.UserID), "success")
+	} else {
+		btn.IButton("TorBox Key", fmt.Sprintf("userset %d tbkey", u.UserID))
+	}
 	if u.MegaEmail != "" {
 		btn.IButtonStyled("✓ Mega Login", fmt.Sprintf("userset %d megalogin", u.UserID), "success")
 	} else {
@@ -2204,6 +2236,32 @@ func (m *SettingsModule) buildYtdlSettingMenu(u *types.UserSettings, key, note s
 	}
 	if note != "" {
 		text += "\n\n" + note
+	}
+	btn.Row()
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.Row()
+	return text, btn
+}
+
+// buildTorBoxKeyMenu: the user's own TorBox API key (their subscription, not the bot's).
+func (m *SettingsModule) buildTorBoxKeyMenu(u *types.UserSettings, note string) (string, *telegram.ButtonMaker) {
+	val := "Not Set (the bot's TorBox rules apply)"
+	if u.TorBoxKey != "" {
+		k := u.TorBoxKey
+		val = "Set (<code>…" + telegram.EscapeHTML(k[max(0, len(k)-4):]) + "</code>)"
+	}
+	text := "㊂ <b><u>TorBox Key :</u></b>\n\n" +
+		"<blockquote><b>╭</b> <b>API Key :</b> <i>" + val + "</i>\n" +
+		"┠ <b>Used For :</b> <i>Torrents, links, NZB (what your plan allows)</i>\n" +
+		"<b>╰</b> <b>Description :</b> <i>Your own TorBox account instead of the bot's. The bot's timeout and task limits still apply.</i></blockquote>"
+	if note != "" {
+		text += "\n\n" + note
+	}
+	btn := telegram.NewButtonMaker()
+	btn.IButton(map[bool]string{true: "Change Key", false: "Set Key"}[u.TorBoxKey != ""], fmt.Sprintf("userset %d edit_tbkey", u.UserID))
+	if u.TorBoxKey != "" {
+		btn.IButton("↻ Delete", fmt.Sprintf("userset %d del_tbkey", u.UserID))
 	}
 	btn.Row()
 	btn.IButtonStyled("Back", fmt.Sprintf("userset %d universal", u.UserID), "primary")

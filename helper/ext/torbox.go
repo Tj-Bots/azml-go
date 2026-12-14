@@ -34,6 +34,24 @@ var tbHTTP = &http.Client{Timeout: 90 * time.Second}
 
 func tbKey() string { return strings.TrimSpace(config.Get().TorBoxAPI) }
 
+type tbKeyCtxT struct{}
+
+// WithTorBoxKey: every TorBox call made with the returned context uses this key (the user's own
+// TorBox account) instead of TORBOX_API.
+func WithTorBoxKey(ctx context.Context, key string) context.Context {
+	if key = strings.TrimSpace(key); key == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, tbKeyCtxT{}, key)
+}
+
+func tbKeyCtx(ctx context.Context) string {
+	if k, ok := ctx.Value(tbKeyCtxT{}).(string); ok && k != "" {
+		return k
+	}
+	return tbKey()
+}
+
 // TorBoxModeHas: TORBOX_MODE covers kind ("torrents", "mega" or "links" = the other hosters).
 // TORBOX_MODE is a list ("torrents mega", "torrents,links" ...); "all" = everything, and
 // "links" covers Mega too.
@@ -79,7 +97,7 @@ func tbCall(ctx context.Context, method, path string, q url.Values, body io.Read
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+tbKey())
+	req.Header.Set("Authorization", "Bearer "+tbKeyCtx(ctx))
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -250,7 +268,7 @@ func tbFiles(ctx context.Context, kind string, it *tbItem) ([]ADFile, error) {
 	}
 	var out []ADFile
 	for _, f := range it.Files {
-		q := url.Values{"token": {tbKey()}, idParam: {strconv.FormatInt(it.ID, 10)}, "file_id": {strconv.FormatInt(f.ID, 10)}}
+		q := url.Values{"token": {tbKeyCtx(ctx)}, idParam: {strconv.FormatInt(it.ID, 10)}, "file_id": {strconv.FormatInt(f.ID, 10)}}
 		data, err := tbCall(ctx, "GET", path, q, nil, "")
 		if err != nil {
 			return nil, err
@@ -307,14 +325,14 @@ func TorBoxTorrent(ctx context.Context, magnetOrFile string, onProgress func(TBP
 	_ = json.Unmarshal(data, &cr)
 	if cr.TorrentID == nil {
 		if cr.QueuedID != nil { // no free slot: it waits on TorBox, not here
-			tbDelete("/torrents/controlqueued", map[string]interface{}{"queued_id": *cr.QueuedID, "operation": "delete"})
+			tbDelete(tbKeyCtx(ctx), "/torrents/controlqueued", map[string]interface{}{"queued_id": *cr.QueuedID, "operation": "delete"})
 			return nil, nil, "", fmt.Errorf("TorBox: all the download slots of the account are busy, try again later")
 		}
 		return nil, nil, "", fmt.Errorf("TorBox: the torrent was not added")
 	}
 	id := *cr.TorrentID
 	cleanup := tbTrack(func() {
-		tbDelete("/torrents/controltorrent", map[string]interface{}{"torrent_id": id, "operation": "delete"})
+		tbDelete(tbKeyCtx(ctx), "/torrents/controltorrent", map[string]interface{}{"torrent_id": id, "operation": "delete"})
 	})
 	it, err := tbWait(ctx, "torrents", id, onProgress)
 	if err != nil {
@@ -348,13 +366,13 @@ func TorBoxUsenet(ctx context.Context, nzbFile string, onProgress func(TBProgres
 	id, _ := cr.ID.Int64()
 	if id == 0 {
 		if q, _ := cr.Queued.Int64(); q != 0 { // no free slot: it waits on TorBox, not here
-			tbDelete("/usenet/controlusenetdownload", map[string]interface{}{"usenet_id": q, "operation": "delete"})
+			tbDelete(tbKeyCtx(ctx), "/usenet/controlusenetdownload", map[string]interface{}{"usenet_id": q, "operation": "delete"})
 			return nil, nil, "", fmt.Errorf("TorBox: all the download slots of the account are busy, try again later")
 		}
 		return nil, nil, "", fmt.Errorf("TorBox: the NZB was not added")
 	}
 	cleanup := tbTrack(func() {
-		tbDelete("/usenet/controlusenetdownload", map[string]interface{}{"usenet_id": id, "operation": "delete"})
+		tbDelete(tbKeyCtx(ctx), "/usenet/controlusenetdownload", map[string]interface{}{"usenet_id": id, "operation": "delete"})
 	})
 	it, err := tbWait(ctx, "usenet", id, onProgress)
 	if err != nil {
@@ -403,7 +421,7 @@ func TorBoxWeb(ctx context.Context, link string, onProgress func(TBProgress)) ([
 		return nil, nil, "", fmt.Errorf("TorBox: the link was not added")
 	}
 	cleanup := tbTrack(func() {
-		tbDelete("/webdl/controlwebdownload", map[string]interface{}{"webdl_id": id, "operation": "delete"})
+		tbDelete(tbKeyCtx(ctx), "/webdl/controlwebdownload", map[string]interface{}{"webdl_id": id, "operation": "delete"})
 	})
 	it, err := tbWait(ctx, "webdl", id, onProgress)
 	if err != nil {
@@ -505,8 +523,8 @@ func TorBoxCleanupAll() {
 	wg.Wait()
 }
 
-func tbDelete(path string, body map[string]interface{}) {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+func tbDelete(key, path string, body map[string]interface{}) {
+	ctx, cancel := context.WithTimeout(WithTorBoxKey(context.Background(), key), 20*time.Second)
 	defer cancel()
 	b, _ := json.Marshal(body)
 	_, _ = tbCall(ctx, "POST", path, nil, bytes.NewReader(b), "application/json")
@@ -520,7 +538,7 @@ var (
 
 // IsDebridHost: the link is on a hoster TorBox supports (webdl/hosters, kept 6 hours). Plain
 // direct links (archive.org ...) are downloaded by the bot itself, not through TorBox.
-func IsDebridHost(link string) bool {
+func IsDebridHost(ctx context.Context, link string) bool {
 	u, err := url.Parse(link)
 	if err != nil || u.Hostname() == "" {
 		return false
@@ -530,7 +548,7 @@ func IsDebridHost(link string) bool {
 	defer tbHostsMu.Unlock()
 	if time.Since(tbHostsAt) > 6*time.Hour {
 		tbHostsAt = time.Now()
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 		data, err := tbCall(ctx, "GET", "/webdl/hosters", nil, nil, "")
 		cancel()
 		if err == nil {

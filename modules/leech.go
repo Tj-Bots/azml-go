@@ -456,8 +456,8 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	// the TorBox account when the task ends
 	// (Mega with TORBOX_MODE mega: below, a file or a whole folder through TorBox)
 	if ext.IsURL(link) && !opt.Ytdl && !ext.IsMagnet(link) && !strings.HasSuffix(strings.ToLower(strings.Split(link, "?")[0]), ".torrent") &&
-		!downloader.IsGofileLink(link) && !ext.IsMegaLink(link) && m.torboxFor("links", msg.UserID) && ext.IsDebridHost(link) {
-		if d, cleanup, err := ext.TorBoxLink(ctx, link); err == nil && d != "" {
+		!downloader.IsGofileLink(link) && !ext.IsMegaLink(link) && m.torboxFor("links", msg.UserID) && ext.IsDebridHost(ext.WithTorBoxKey(ctx, m.userKey(msg.UserID)), link) {
+		if d, cleanup, err := ext.TorBoxLink(ext.WithTorBoxKey(ctx, m.userKey(msg.UserID)), link); err == nil && d != "" {
 			log.Printf("[LEECH] TorBox link for %s", link)
 			link = d
 			defer cleanup()
@@ -3390,8 +3390,19 @@ var (
 
 // torboxFor: TorBox is set for kind and this user may use it (TORBOX_ACCESS).
 func (m *LeechModule) torboxFor(kind string, uid int64) bool {
+	if m.userKey(uid) != "" { // the user's own TorBox account: no access rules, only TORBOX_MODE
+		return ext.TorBoxModeHas(kind)
+	}
 	sudo := telegram.IsOwner(uid) || telegram.IsSudo(uid, m.userMap)
 	return ext.TorBoxFor(kind, uid, sudo, telegram.IsPremium(uid, m.userMap))
+}
+
+// userKey: the user's own TorBox API key ("" = the bot's).
+func (m *LeechModule) userKey(uid int64) string {
+	if m.userMap == nil {
+		return ""
+	}
+	return strings.TrimSpace(m.userMap.GetOrCreate(uid).TorBoxKey)
 }
 
 // debridTorrents: TorBox takes the torrents of this user.
@@ -3409,6 +3420,7 @@ func (m *LeechModule) downloadDebridTorrent(ctx context.Context, peer tg.InputPe
 // files from TorBox's servers; -s picks which of them.
 func (m *LeechModule) downloadDebrid(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext, sel bool, link, taskDir string, uTask *ext.UnifiedTask, web bool) (string, error) {
 	uid := msg.UserID
+	ctx = ext.WithTorBoxKey(ctx, m.userKey(uid))
 	src := link
 	low := strings.ToLower(strings.Split(link, "?")[0])
 	if !web && ext.IsURL(link) && strings.HasSuffix(low, ".torrent") { // a .torrent link: the file is sent to TorBox

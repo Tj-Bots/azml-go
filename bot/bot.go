@@ -2114,6 +2114,21 @@ func (b *BotApp) applyUserSettingValue(ctx context.Context, peer tg.InputPeerCla
 			u.YtOpt = val
 		}
 		fieldName = "YT-DLP Options"
+	case "tbkey":
+		if strings.EqualFold(val, "clear") || strings.EqualFold(val, "none") {
+			u.TorBoxKey = ""
+			ext.SetSettingNote(u.UserID, "✓ <i>TorBox key removed.</i>")
+		} else if strings.ContainsAny(val, " \n\t") || len(val) < 16 {
+			ext.SetSettingNote(u.UserID, "× <i>That does not look like a TorBox API key.</i>")
+		} else {
+			u.TorBoxKey = val
+			ext.SetSettingNote(u.UserID, "✓ <i>TorBox key saved.</i>")
+		}
+		_ = ext.DB.SaveUser(u)
+		if promptMsgID > 0 && b.settingsUpdateHandler != nil {
+			b.settingsUpdateHandler(ctx, peer, promptMsgID, u, "tbkey")
+		}
+		return
 	case "ycookies":
 		// cookies come as a file (handled with the incoming documents)
 		return

@@ -75,7 +75,7 @@ func TestTorBoxFlow(t *testing.T) {
 	if deleted != "delete 42" {
 		t.Fatalf("deleted %q", deleted)
 	}
-	if !IsDebridHost("https://1fichier.com/?x") || IsDebridHost("https://archive.org/a.zip") {
+	if !IsDebridHost(context.Background(), "https://1fichier.com/?x") || IsDebridHost(context.Background(), "https://archive.org/a.zip") {
 		t.Fatal("hosters")
 	}
 }
@@ -272,5 +272,38 @@ func TestTorBoxUsenet(t *testing.T) {
 	cleanup()
 	if deleted != "delete 7" {
 		t.Fatalf("deleted %q", deleted)
+	}
+}
+
+func TestTorBoxUserKey(t *testing.T) {
+	var auth, token string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = r.Header.Get("Authorization")
+		token = r.URL.Query().Get("token")
+		_, _ = w.Write([]byte(`{"success":true,"data":"x"}`))
+	}))
+	defer srv.Close()
+	old := tbBase
+	tbBase = srv.URL
+	defer func() { tbBase = old }()
+	cfg := config.Get()
+	ok := cfg.TorBoxAPI
+	cfg.TorBoxAPI = "BOTKEY"
+	defer func() { cfg.TorBoxAPI = ok }()
+
+	_, _ = tbCall(context.Background(), "GET", "/x", nil, nil, "")
+	if auth != "Bearer BOTKEY" {
+		t.Fatalf("bot key: %q", auth)
+	}
+	ctx := WithTorBoxKey(context.Background(), " USERKEY ")
+	_, _ = tbCall(ctx, "GET", "/x", nil, nil, "")
+	if auth != "Bearer USERKEY" {
+		t.Fatalf("user key: %q", auth)
+	}
+	var it tbItem
+	_ = json.Unmarshal([]byte(`{"id":1,"files":[{"id":1,"name":"a"}]}`), &it)
+	_, _ = tbFiles(ctx, "torrents", &it)
+	if token != "USERKEY" {
+		t.Fatalf("token %q", token)
 	}
 }

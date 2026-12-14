@@ -16,7 +16,7 @@ import (
 // PATCH for fixes, MINOR for new features, MAJOR for big changes.
 const (
 	verMajor = 2
-	verMinor = 4
+	verMinor = 6
 	verPatch = 1
 	verState = "go"
 )

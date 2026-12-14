@@ -356,6 +356,20 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .row-b:active{background:var(--glass2)}
 .toast{position:fixed;left:50%;top:16px;z-index:30;transform:translate(-50%,-180%);display:flex;align-items:center;gap:10px;max-width:92vw;width:max-content;padding:13px 18px;border-radius:18px;background:rgba(16,40,30,.92);backdrop-filter:blur(10px);border:1px solid #22c55e55;color:#bbf7d0;font-size:14px;font-weight:600;transition:transform .45s cubic-bezier(.2,1.2,.3,1)}
 .toast.show{transform:translate(-50%,0)}
+.ring{cursor:pointer;-webkit-user-select:none;user-select:none}
+.ring.bump{animation:bump .75s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{0%{transform:scale(1)}22%{transform:scale(.84)}58%{transform:scale(1.12)}100%{transform:scale(1)}}
+.orbit{position:absolute;inset:-8px;border-radius:50%;transition:transform .9s cubic-bezier(.25,.9,.3,1.15);pointer-events:none}
+.orbit i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,#8b5cf6 80%,#22d3ee 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));animation:spin 5s linear infinite;opacity:.85}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring.act .fg{filter:drop-shadow(0 0 7px #8b5cf6aa)}
+.ring.act .orbit i{animation-duration:2.4s}
+.item.on .ic{animation:hop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{0%{transform:none}35%{transform:translateY(-8px) scale(1.14)}100%{transform:none}}
+.spark{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);pointer-events:none;animation:burst .85s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes burst{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.go.ready{animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 10px 44px #7c3aedcc}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -388,7 +402,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
     <button type="button" class="btn-i" id="menuBtn" aria-label="Filter"><svg><use href="#i-filter"/></svg><span class="dot"></span></button>
   </div>
   <div class="hero">
-    <div class="ring"><svg viewBox="0 0 92 92"><circle class="bg" cx="46" cy="46" r="40"/><circle class="fg" id="arc" cx="46" cy="46" r="40"/></svg><div class="pc" id="pc">0%</div></div>
+    <div class="ring" id="ring"><div class="orbit" id="orbit"><i></i></div><svg viewBox="0 0 92 92"><circle class="bg" cx="46" cy="46" r="40"/><circle class="fg" id="arc" cx="46" cy="46" r="40"/></svg><div class="pc" id="pc">0%</div></div>
     <div class="hs"><div class="big" id="ns">0 B <small>/ <span id="ts">0 B</span></small></div><div class="sub"><b id="nf">0</b> of <span id="tf">0</span> files selected</div></div>
   </div>
   <label class="find"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search files" autocomplete="off"></label>
@@ -437,11 +451,15 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
     var v=vis(),on=v.filter(function(c){return c.checked}).length,a=$('all');a.checked=v.length&&on===v.length;a.indeterminate=on>0&&on<v.length;
     $('lhc').textContent=v.length+(kind||query?' shown':'');
   }
+  var shown=0,tw=0,lastP=0,ang=0;
+  function countTo(to){cancelAnimationFrame(tw);var from=shown,t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/450),e=1-Math.pow(1-k,3);shown=Math.round(from+(to-from)*e);$('pc').textContent=shown+'%';if(k<1)tw=requestAnimationFrame(f)})(t0)}
+  function burst(){var r=$('ring'),cols=['#8b5cf6','#22d3ee','#a78bfa','#34d399','#f472b6'];for(var i=0;i<16;i++){var a=Math.PI*2*i/16+Math.random()*.4,d=52+Math.random()*34,sp=D.createElement('span');sp.className='spark';sp.style.setProperty('--dx',Math.cos(a)*d+'px');sp.style.setProperty('--dy',Math.sin(a)*d+'px');sp.style.setProperty('--c',cols[i%cols.length]);r.appendChild(sp);setTimeout(function(x){return function(){x.remove()}}(sp),900)}if(navigator.vibrate)navigator.vibrate([10,30,10])}
+  $('ring').addEventListener('click',function(){var r=this;r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump');ang+=360;$('orbit').style.transform='rotate('+ang+'deg)';buzz()});
   function update(){
     var n=0,s=0;files.forEach(function(c){c.closest('.item').classList.toggle('on',c.checked);if(c.checked){n++;s+=+c.dataset.size||0}});
-    var p=total?s/total:0;$('arc').style.strokeDashoffset=251.3*(1-p);$('pc').textContent=Math.round(p*100)+'%';
+    var p=total?s/total:0;$('arc').style.strokeDashoffset=251.3*(1-p);countTo(Math.round(p*100));$('ring').classList.toggle('act',n>0);if(p>=1&&lastP<1)burst();lastP=p;
     $('nf').textContent=n;$('ns').firstChild.nodeValue=fmt(s)+' ';sync();
-    var same=state()===saved,g=$('go');g.disabled=n===0||same;
+    var same=state()===saved,g=$('go');g.disabled=n===0||same;g.classList.toggle('ready',!g.disabled);
     $('goT').textContent=n===0?'Select at least one file':same?'Selection saved':'Confirm selection';$('goN').textContent=n;
   }
   function filter(){

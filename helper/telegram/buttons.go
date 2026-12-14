@@ -13,6 +13,7 @@ type InlineButton struct {
 	Text  string
 	Data  string
 	URL   string
+	Web   bool   // URL opens as a Telegram mini app
 	Style string // "primary" (blue), "success" (green), "danger" (red)
 }
 
@@ -45,6 +46,13 @@ func (b *ButtonMaker) IButtonStyled(text, data, style string) {
 		Data:  data,
 		Style: style,
 	}
+	b.buttons = append(b.buttons, btn)
+	b.currentRow = append(b.currentRow, btn)
+}
+
+// WButton: a button that opens the URL as a Telegram mini app.
+func (b *ButtonMaker) WButton(text, url, style string) {
+	btn := InlineButton{Text: ToSmallCaps(text), URL: url, Web: true, Style: style}
 	b.buttons = append(b.buttons, btn)
 	b.currentRow = append(b.currentRow, btn)
 }
@@ -136,7 +144,9 @@ func (b *ButtonMaker) BuildBotAPIKeyboard(cols int) string {
 			item := map[string]interface{}{
 				"text": btn.Text,
 			}
-			if btn.URL != "" {
+			if btn.URL != "" && btn.Web {
+				item["web_app"] = map[string]string{"url": btn.URL}
+			} else if btn.URL != "" {
 				item["url"] = btn.URL
 			} else {
 				item["callback_data"] = btn.Data
@@ -196,7 +206,9 @@ func (b *ButtonMaker) BuildMenu(cols int) tg.ReplyMarkupClass {
 		var rowBtns []tg.KeyboardInlineButton
 		for _, btn := range row {
 			var btnType tg.InlineButtonTypeClass
-			if btn.URL != "" {
+			if btn.URL != "" && btn.Web {
+				btnType = &tg.InlineButtonTypeWebView{URL: btn.URL}
+			} else if btn.URL != "" {
 				btnType = &tg.InlineButtonTypeURL{
 					URL: btn.URL,
 				}

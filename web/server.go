@@ -28,6 +28,7 @@ func StartWebServer() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", handleRoot)
 	mux.HandleFunc("/app/files/", handleFiles)
+	registerDBAdmin(mux)
 
 	addr := fmt.Sprintf(":%d", port)
 	log.Printf("[WEB SERVER] Starting Base URL web selector server on port %d...", port)

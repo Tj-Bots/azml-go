@@ -17,6 +17,7 @@ import (
 	"azml-go/helper/ext"
 	"azml-go/helper/telegram"
 	"azml-go/types"
+	"azml-go/web"
 
 	"github.com/gotd/td/tg"
 )
@@ -351,6 +352,15 @@ func (m *HelpModule) HandleStatsCallback(ctx context.Context, peer tg.InputPeerC
 		_ = m.sender.AnswerCallbackURL(ctx, queryID, fmt.Sprintf("https://t.me/%s?start=pm", telegram.CurrentBotUsername))
 		return
 	}
+	if strings.HasPrefix(data, "start_dbreport ") { // /dbinfo: the text report, owner only
+		if !telegram.IsOwner(fromUID) || !strings.HasSuffix(data, fmt.Sprintf(" %d", fromUID)) {
+			_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
+			return
+		}
+		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+		go m.dbReport(context.Background(), peer, fromUID)
+		return
+	}
 	if strings.HasPrefix(data, "start_logdisp ") || strings.HasPrefix(data, "start_logpaste ") {
 		if !telegram.IsSudo(fromUID, m.userMap) || !strings.HasSuffix(data, fmt.Sprintf(" %d", fromUID)) {
 			_ = m.sender.AnswerCallback(ctx, queryID, "𝙏𝙝𝙖𝙩'𝙨 𝙉𝙤𝙩 𝙔𝙤𝙪𝙧𝙨...😤", true)
@@ -440,14 +450,39 @@ func (m *HelpModule) HandleDBInfo(ctx context.Context, peer tg.InputPeerClass, m
 		_, _ = m.sender.SendMessage(ctx, peer, "Only Owner can use this!", msg.MessageID, nil)
 		return
 	}
+	// the code, the notices and the exports of the DB manager go to this chat
+	web.SetDBAdminHooks(
+		func(text string) { _, _ = m.sender.SendMessage(context.Background(), peer, text, 0, nil) },
+		func(name string, data []byte, caption string) {
+			_, _ = m.sender.SendDocumentBytes(context.Background(), peer, name, data, caption, 0, nil)
+		},
+	)
+	btn := telegram.NewButtonMaker()
+	if u := web.DBAdminURL(); u != "" {
+		btn.WButton("Open DB Manager", u, "primary")
+		btn.Row()
+	}
+	btn.IButton("Text Report", fmt.Sprintf("start_dbreport %d", msg.UserID))
+	btn.Row()
+	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", msg.UserID), "danger")
+	btn.Row()
+	text := "㊂ <b>MongoDB</b>\n<blockquote><b>╭</b> ➲ Owner only\n┠ ➲ Every delete needs the typed name and a code sent here\n<b>╰</b> ➲ The bot's own database is locked</blockquote>"
+	if web.DBAdminURL() == "" {
+		text += "\n<i>Set BASE_URL to an https address to use the manager.</i>"
+	}
+	_, _ = m.sender.SendMessageWithButtons(ctx, peer, text, msg.MessageID, btn, 1)
+}
+
+// dbReport: the plain text summary of the MongoDB as a file (read only).
+func (m *HelpModule) dbReport(ctx context.Context, peer tg.InputPeerClass, uid int64) {
 	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	report, err := ext.GetDB().DBSummary(cctx)
 	if err != nil {
-		_, _ = m.sender.SendMessage(ctx, peer, "✘ <b>"+telegram.EscapeHTML(err.Error())+"</b>", msg.MessageID, telegram.CloseMarkup(msg.UserID))
+		_, _ = m.sender.SendMessage(ctx, peer, "✘ <b>"+telegram.EscapeHTML(err.Error())+"</b>", 0, telegram.CloseMarkup(uid))
 		return
 	}
-	_, _ = m.sender.SendDocumentBytes(ctx, peer, "mongodb.txt", []byte(report), "㊂ <b>MongoDB Summary</b>\n<i>Read-only: nothing was changed.</i>", msg.MessageID, telegram.CloseMarkup(msg.UserID))
+	_, _ = m.sender.SendDocumentBytes(ctx, peer, "mongodb.txt", []byte(report), "㊂ <b>MongoDB Summary</b>\n<i>Read-only: nothing was changed.</i>", 0, telegram.CloseMarkup(uid))
 }
 
 func (m *HelpModule) HandleRestart(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {

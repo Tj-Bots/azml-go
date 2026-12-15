@@ -2244,6 +2244,24 @@ func (m *SettingsModule) buildYtdlSettingMenu(u *types.UserSettings, key, note s
 	return text, btn
 }
 
+// tbUsedFor: what TorBox takes, by the bot's TORBOX_MODE.
+func tbUsedFor() string {
+	var l []string
+	if ext.TorBoxModeHas("torrents") {
+		l = append(l, "Torrents / NZB")
+	}
+	if ext.TorBoxModeHas("mega") {
+		l = append(l, "Mega")
+	}
+	if ext.TorBoxModeHas("links") {
+		l = append(l, "Hoster links")
+	}
+	if len(l) == 0 {
+		return "Nothing (TorBox is off in this bot)"
+	}
+	return strings.Join(l, ", ") + " (as the bot allows)"
+}
+
 // buildTorBoxKeyMenu: the user's own TorBox API key (their subscription, not the bot's).
 func (m *SettingsModule) buildTorBoxKeyMenu(u *types.UserSettings, note string) (string, *telegram.ButtonMaker) {
 	val := "Not Set (the bot's TorBox rules apply)"
@@ -2253,7 +2271,7 @@ func (m *SettingsModule) buildTorBoxKeyMenu(u *types.UserSettings, note string) 
 	}
 	text := "㊂ <b><u>TorBox Key :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>API Key :</b> <i>" + val + "</i>\n" +
-		"┠ <b>Used For :</b> <i>Torrents, links, NZB (what your plan allows)</i>\n" +
+		"┠ <b>Used For :</b> <i>" + tbUsedFor() + "</i>\n" +
 		"<b>╰</b> <b>Description :</b> <i>Your own TorBox account instead of the bot's. The bot's timeout and task limits still apply.</i></blockquote>"
 	if note != "" {
 		text += "\n\n" + note

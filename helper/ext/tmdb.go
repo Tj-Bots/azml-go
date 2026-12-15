@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"azml-go/config"
 )
@@ -127,13 +128,60 @@ func finalCleanTitle(t string) string {
 
 type tmdbSearchResult struct {
 	Results []struct {
-		ID           int    `json:"id"`
-		MediaType    string `json:"media_type"`
-		Title        string `json:"title"`
-		Name         string `json:"name"`
-		BackdropPath string `json:"backdrop_path"`
-		PosterPath   string `json:"poster_path"`
+		ID           int     `json:"id"`
+		MediaType    string  `json:"media_type"`
+		Title        string  `json:"title"`
+		Name         string  `json:"name"`
+		BackdropPath string  `json:"backdrop_path"`
+		PosterPath   string  `json:"poster_path"`
+		OrigTitle    string  `json:"original_title"`
+		OrigName     string  `json:"original_name"`
+		ReleaseDate  string  `json:"release_date"`
+		FirstAirDate string  `json:"first_air_date"`
+		Popularity   float64 `json:"popularity"`
 	} `json:"results"`
+}
+
+func tmdbNorm(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// tmdbScore: how well a TMDB result is the title of the file (0 = not it): same title, the year,
+// then popularity.
+func tmdbScore(query, year string, names []string, date string, pop float64) float64 {
+	q := tmdbNorm(query)
+	if q == "" {
+		return 0
+	}
+	best := 0.0
+	for _, n := range names {
+		n = tmdbNorm(n)
+		switch {
+		case n == "":
+		case n == q:
+			best = 100
+		case best < 60 && (strings.HasPrefix(n, q) || strings.HasPrefix(q, n)) && len(n) >= 4 && len(q) >= 4:
+			best = 60
+		case best < 40 && (strings.Contains(n, q) || strings.Contains(q, n)) && len(n) >= 5 && len(q) >= 5:
+			best = 40
+		}
+	}
+	if best == 0 {
+		return 0
+	}
+	if year != "" && strings.HasPrefix(date, year) {
+		best += 30
+	}
+	if pop > 50 {
+		pop = 50
+	}
+	return best + pop/10
 }
 
 type tmdbImageItem struct {
@@ -217,44 +265,53 @@ func tmdbImageLink(ctx context.Context, title, year string, asDoc bool, lang str
 
 	searchURL := "https://api.themoviedb.org/3/search/multi"
 	var searchRes tmdbSearchResult
-	for _, sl := range searchLangs {
-		q := url.Values{}
-		q.Set("query", title)
-		q.Set("include_adult", "false")
-		q.Set("language", sl)
-		q.Set("page", "1")
-		if year != "" {
-			q.Set("year", year)
-		}
-		if len(token) < 50 {
-			q.Set("api_key", token)
-		}
-
-		req, err := http.NewRequestWithContext(ctx, "GET", searchURL+"?"+q.Encode(), nil)
-		if err != nil {
-			return "", err
-		}
-		req.Header.Set("Accept", "application/json")
-		if len(token) >= 50 {
-			req.Header.Set("Authorization", "Bearer "+token)
-		}
-
-		resp, err := httpClient.Do(req)
-		if err != nil {
-			return "", err
-		}
-		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
-			return "", fmt.Errorf("tmdb search returned status %d", resp.StatusCode)
-		}
-		searchRes = tmdbSearchResult{}
-		dErr := json.NewDecoder(resp.Body).Decode(&searchRes)
-		resp.Body.Close()
-		if dErr != nil {
-			return "", dErr
-		}
+	years := []string{year}
+	if year != "" {
+		years = append(years, "") // nothing with the year: again without it
+	}
+	for _, yr := range years {
 		if len(searchRes.Results) > 0 {
 			break
+		}
+		for _, sl := range searchLangs {
+			q := url.Values{}
+			q.Set("query", title)
+			q.Set("include_adult", "false")
+			q.Set("language", sl)
+			q.Set("page", "1")
+			if yr != "" {
+				q.Set("year", yr)
+			}
+			if len(token) < 50 {
+				q.Set("api_key", token)
+			}
+
+			req, err := http.NewRequestWithContext(ctx, "GET", searchURL+"?"+q.Encode(), nil)
+			if err != nil {
+				return "", err
+			}
+			req.Header.Set("Accept", "application/json")
+			if len(token) >= 50 {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+
+			resp, err := httpClient.Do(req)
+			if err != nil {
+				return "", err
+			}
+			if resp.StatusCode != http.StatusOK {
+				resp.Body.Close()
+				return "", fmt.Errorf("tmdb search returned status %d", resp.StatusCode)
+			}
+			searchRes = tmdbSearchResult{}
+			dErr := json.NewDecoder(resp.Body).Decode(&searchRes)
+			resp.Body.Close()
+			if dErr != nil {
+				return "", dErr
+			}
+			if len(searchRes.Results) > 0 {
+				break
+			}
 		}
 	}
 
@@ -263,18 +320,31 @@ func tmdbImageLink(ctx context.Context, title, year string, asDoc bool, lang str
 	}
 
 	var bestItem *struct {
-		ID           int    `json:"id"`
-		MediaType    string `json:"media_type"`
-		Title        string `json:"title"`
-		Name         string `json:"name"`
-		BackdropPath string `json:"backdrop_path"`
-		PosterPath   string `json:"poster_path"`
+		ID           int     `json:"id"`
+		MediaType    string  `json:"media_type"`
+		Title        string  `json:"title"`
+		Name         string  `json:"name"`
+		BackdropPath string  `json:"backdrop_path"`
+		PosterPath   string  `json:"poster_path"`
+		OrigTitle    string  `json:"original_title"`
+		OrigName     string  `json:"original_name"`
+		ReleaseDate  string  `json:"release_date"`
+		FirstAirDate string  `json:"first_air_date"`
+		Popularity   float64 `json:"popularity"`
 	}
 
+	bestScore := 0.0
 	for i := range searchRes.Results {
-		if searchRes.Results[i].MediaType != "person" {
-			bestItem = &searchRes.Results[i]
-			break
+		r := &searchRes.Results[i]
+		if r.MediaType == "person" {
+			continue
+		}
+		date := r.ReleaseDate
+		if date == "" {
+			date = r.FirstAirDate
+		}
+		if sc := tmdbScore(title, year, []string{r.Title, r.Name, r.OrigTitle, r.OrigName}, date, r.Popularity); sc > bestScore {
+			bestScore, bestItem = sc, r
 		}
 	}
 

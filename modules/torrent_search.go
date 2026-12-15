@@ -332,6 +332,7 @@ func editTelegraphPage(link, title, content string) error {
 }
 
 type searchSession struct {
+	res []torResult // the NZB results (their buttons)
 	q   string
 	uid int64
 	at  time.Time
@@ -342,18 +343,18 @@ var (
 	searchSess   = map[string]*searchSession{}
 )
 
-// nzbKeyFor: the TorBox key NZB search uses: the user's own, else the bot's when this user may use TorBox.
-func (m *SearchModule) nzbKeyFor(uid int64) string {
-	if m.userMap != nil {
-		if k := strings.TrimSpace(m.userMap.GetOrCreate(uid).TorBoxKey); k != "" {
-			return k
-		}
+// nzbReady: an NZB indexer is set, and this user can have the NZB downloaded (TorBox: his own key
+// or the bot's with access).
+func (m *SearchModule) nzbReady(uid int64) bool {
+	cfg := config.Get()
+	if strings.TrimSpace(cfg.NewznabURL) == "" || strings.TrimSpace(cfg.NewznabAPI) == "" {
+		return false
+	}
+	if m.userMap != nil && strings.TrimSpace(m.userMap.GetOrCreate(uid).TorBoxKey) != "" {
+		return ext.TorBoxModeHas("torrents")
 	}
 	sudo := telegram.IsOwner(uid) || telegram.IsSudo(uid, m.userMap)
-	if ext.TorBoxFor("torrents", uid, sudo, telegram.IsPremium(uid, m.userMap)) {
-		return ext.TorBoxAPIKey()
-	}
-	return ""
+	return ext.TorBoxFor("torrents", uid, sudo, telegram.IsPremium(uid, m.userMap))
 }
 
 func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext) {
@@ -385,7 +386,7 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 	for _, s := range torrentSources {
 		btn.IButton(s.Name, cb(s.Key))
 	}
-	if config.Get().NZBSearch && m.nzbKeyFor(msg.UserID) != "" {
+	if m.nzbReady(msg.UserID) {
 		btn.Row()
 		btn.IButtonStyled("NZB (TorBox)", cb("nzb"), "primary")
 	}
@@ -422,27 +423,118 @@ func (m *SearchModule) HandleSearchCallback(ctx context.Context, peer tg.InputPe
 		return
 	}
 	key := f[3]
-	if key == "nzb" && (!config.Get().NZBSearch || m.nzbKeyFor(uid) == "") {
-		_ = m.sender.AnswerCallback(ctx, queryID, "NZB search needs TorBox", true)
+	if key == "nzb" && !m.nzbReady(uid) {
+		_ = m.sender.AnswerCallback(ctx, queryID, "NZB search is not available", true)
+		return
+	}
+	if len(key) > 1 && (key[0] == 'g' || key[0] == 'n') && key != "nzb" { // an NZB result / page
+		n, _ := strconv.Atoi(key[1:])
+		if key[0] == 'n' {
+			_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+			m.showNZBPage(ctx, peer, msgID, uid, f[2], sess, n)
+			return
+		}
+		if n < 0 || n >= len(sess.res) {
+			return
+		}
+		_ = m.sender.AnswerCallback(ctx, queryID, "Sending the NZB file...", false)
+		go m.sendNZB(peer, msgID, uid, sess.res[n])
 		return
 	}
 	_ = m.sender.AnswerCallback(ctx, queryID, "", false)
 	_ = m.sender.EditMessage(ctx, peer, msgID, "<i>Searching for <code>"+telegram.EscapeHTML(sess.q)+"</code>...</i>", nil)
-	go m.runSearch(peer, msgID, uid, sess.q, key)
+	go m.runSearch(peer, msgID, uid, f[2], sess.q, key)
 }
 
-func (m *SearchModule) runSearch(peer tg.InputPeerClass, waitID int, uid int64, q, key string) {
+const nzbPerPage = 8
+
+// showNZBPage: the NZB results of a search, nzbPerPage in the message, a button for each.
+func (m *SearchModule) showNZBPage(ctx context.Context, peer tg.InputPeerClass, msgID int, uid int64, sid string, sess *searchSession, page int) {
+	pages := (len(sess.res) + nzbPerPage - 1) / nzbPerPage
+	if page < 0 || page >= pages {
+		page = 0
+	}
+	lo, hi := page*nzbPerPage, min(len(sess.res), (page+1)*nzbPerPage)
+	text := "㊂ <b><u>NZB Search :</u></b>\n\n<blockquote><b>╭</b> <b>Query :</b> <code>" + telegram.EscapeHTML(sess.q) + "</code>\n" +
+		fmt.Sprintf("<b>╰</b> <b>Results :</b> %d (page %d/%d)</blockquote>\n\n", len(sess.res), page+1, pages)
+	btn := telegram.NewButtonMaker()
+	for i := lo; i < hi; i++ {
+		r := sess.res[i]
+		name := []rune(r.Name)
+		if len(name) > 70 {
+			name = append(name[:70], '…')
+		}
+		age := ""
+		if r.Age != "" {
+			age = " • " + r.Age + "d"
+		}
+		text += fmt.Sprintf("<b>%d.</b> <code>%s</code>\n┕ %s%s\n", i+1, telegram.EscapeHTML(string(name)), r.Size, age)
+		btn.IButton(strconv.Itoa(i+1), fmt.Sprintf("srch %d %s g%d", uid, sid, i))
+	}
+	btn.Row()
+	if page > 0 {
+		btn.IButton("Prev", fmt.Sprintf("srch %d %s n%d", uid, sid, page-1))
+	}
+	if page < pages-1 {
+		btn.IButton("Next", fmt.Sprintf("srch %d %s n%d", uid, sid, page+1))
+	}
+	btn.Row()
+	btn.IButtonStyled("Close", fmt.Sprintf("srch %d %s x", uid, sid), "danger")
+	btn.Row()
+	_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 4)
+}
+
+// sendNZB: the .nzb file of a result, sent to the chat; replying to it with /leech downloads it through TorBox.
+func (m *SearchModule) sendNZB(peer tg.InputPeerClass, listID int, uid int64, r torResult) {
+	cctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	b, err := fetchNZB(cctx, r.NZB)
+	if err != nil {
+		_, _ = m.sender.SendMessage(cctx, peer, "× <b>NZB:</b> <code>"+telegram.EscapeHTML(err.Error())+"</code>", listID, nil)
+		return
+	}
+	name := strings.Map(func(c rune) rune {
+		if strings.ContainsRune(`/\:*?"<>|`, c) {
+			return '_'
+		}
+		return c
+	}, r.Name)
+	if len([]rune(name)) > 100 {
+		name = string([]rune(name)[:100])
+	}
+	cap := fmt.Sprintf("➲ <b>Reply to this file with</b> <code>/%s</code> <b>to download it through TorBox.</b>", telegram.BotCommands.Leech[0])
+	if _, err := m.sender.SendDocumentBytes(cctx, peer, name+".nzb", b, cap, listID, nil); err != nil {
+		_, _ = m.sender.SendMessage(cctx, peer, "× <b>NZB:</b> <code>"+telegram.EscapeHTML(err.Error())+"</code>", listID, nil)
+	}
+}
+
+func (m *SearchModule) runSearch(peer tg.InputPeerClass, waitID int, uid int64, sid, q, key string) {
 	bg := context.Background()
 	var res []torResult
 	if key == "nzb" {
 		var err error
 		cctx, cancel := context.WithTimeout(bg, 30*time.Second)
-		res, err = searchNZB(cctx, q, m.nzbKeyFor(uid))
+		cfg := config.Get()
+		res, err = searchNZB(cctx, cfg.NewznabURL, strings.TrimSpace(cfg.NewznabAPI), q)
 		cancel()
 		if err != nil {
 			_ = m.sender.EditMessage(bg, peer, waitID, "× <b>NZB Search:</b> <code>"+telegram.EscapeHTML(err.Error())+"</code>", telegram.CloseMarkup(uid))
 			return
 		}
+		if len(res) == 0 {
+			_ = m.sender.EditMessage(bg, peer, waitID, "× <b>No results found for:</b> <code>"+telegram.EscapeHTML(q)+"</code>", telegram.CloseMarkup(uid))
+			return
+		}
+		searchSessMu.Lock()
+		sess := searchSess[sid]
+		if sess != nil {
+			sess.res = res
+		}
+		searchSessMu.Unlock()
+		if sess != nil {
+			m.showNZBPage(bg, peer, waitID, uid, sid, sess, 0)
+		}
+		return
 	} else {
 		res = searchFrom(bg, q, key)
 	}

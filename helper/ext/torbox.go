@@ -32,9 +32,6 @@ var tbBase = "https://api.torbox.app/v1/api" // a var for the tests
 
 var tbHTTP = &http.Client{Timeout: 90 * time.Second}
 
-// TorBoxAPIKey: the bot's TORBOX_API.
-func TorBoxAPIKey() string { return tbKey() }
-
 func tbKey() string { return strings.TrimSpace(config.Get().TorBoxAPI) }
 
 type tbKeyCtxT struct{}

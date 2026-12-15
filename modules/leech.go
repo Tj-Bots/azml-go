@@ -2279,6 +2279,7 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	}
 	_, _ = avgDLSpeed, avgULSpeed
 
+	fileList := "" // the links of the files (HIDE_FILE_LINKS: not in the group message)
 	botPM := cfg.BotPM || (user != nil && user.BotPM) || (msg.ChatID != msg.UserID)
 	if opt.IsMirror {
 		if len(uploadedNames) > 1 { // one file: its link is the button, like the Python bot
@@ -2300,7 +2301,10 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		if user.MediaStoreOn(cfg.MediaStore) {
 			names = withStoreLinks(names, fileLinks)
 		}
-		sb.WriteString(finishFileList(names, fileLinks))
+		fileList = finishFileList(names, fileLinks)
+		if !(cfg.HideFileLinks && msg.ChatID != msg.UserID) {
+			sb.WriteString(fileList)
+		}
 	}
 
 	botUser := telegram.CurrentBotUsername
@@ -2432,6 +2436,9 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	// user's PM, like the Python bot; the files themselves are already there
 	if !opt.IsMirror && msg.ChatID != msg.UserID && botPM {
 		pmText := strings.Replace(groupText, "➲ <b><i>File(s) have been Sent to Bot PM (Private)</i></b>", "➲ <b><i>File(s) have been Sent. Access via Links...</i></b>", 1)
+		if cfg.HideFileLinks {
+			pmText += fileList
+		}
 		pmBtn := telegram.NewButtonMaker()
 		if showSource {
 			pmBtn.UButtonStyled("🔐 Source Link", sourceURL, "primary")

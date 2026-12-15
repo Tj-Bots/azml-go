@@ -104,6 +104,7 @@ type BotApp struct {
 	speedtestHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	mediaInfoHandler      func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	forceStartHandler     func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
+	searchCbHandler       func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64)
 	searchHandler         func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	countHandler          func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
 	listHandler           func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)
@@ -550,6 +551,9 @@ func (b *BotApp) SetExtraHandlers(speed, mi, bc, imdb, anime func(ctx context.Co
 	b.broadcastHandler = bc
 	b.imdbHandler = imdb
 	b.animeHandler = anime
+}
+func (b *BotApp) SetSearchCbHandler(h func(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, data string, fromUID int64)) {
+	b.searchCbHandler = h
 }
 func (b *BotApp) SetQueueSearchHandlers(fs, search func(ctx context.Context, peer tg.InputPeerClass, msg *types.MessageContext)) {
 	b.forceStartHandler = fs
@@ -1113,6 +1117,10 @@ func (b *BotApp) routeCallback(ctx context.Context, cb *tg.UpdateBotCallbackQuer
 		if b.settingsCbHandler != nil {
 			b.settingsCbHandler(ctx, peer, cb.QueryID, cb.MsgID, data, cb.UserID)
 		}
+	case strings.HasPrefix(data, "srch "):
+		if b.searchCbHandler != nil {
+			b.searchCbHandler(ctx, peer, cb.QueryID, cb.MsgID, data, cb.UserID)
+		}
 	case strings.HasPrefix(data, "retry "):
 		if b.retryCbHandler != nil {
 			b.retryCbHandler(ctx, peer, cb.QueryID, cb.MsgID, data, cb.UserID)
@@ -1495,7 +1503,7 @@ func (b *BotApp) registerBotCommands(ctx context.Context) {
 	}
 
 	if len(bc.Search) > 1 {
-		addCmd(bc.Search[0], fmt.Sprintf("or /%s Search torrents (PirateBay, Nyaa, LimeTorrents)", bc.Search[1]))
+		addCmd(bc.Search[0], fmt.Sprintf("or /%s Search torrents (many sites) and NZB (TorBox)", bc.Search[1]))
 	}
 	if len(bc.Count) > 1 {
 		addCmd(bc.Count[0], fmt.Sprintf("or /%s Count a Google Drive file/folder", bc.Count[1]))

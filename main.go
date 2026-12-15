@@ -325,6 +325,7 @@ func main() {
 	)
 	searchMod := modules.NewSearchModule(sender, userMap)
 	app.SetQueueSearchHandlers(cancelMod.HandleForceStart, searchMod.HandleSearch)
+	app.SetSearchCbHandler(searchMod.HandleSearchCallback)
 	gdToolsMod := modules.NewGDriveToolsModule(sender, userMap)
 	app.SetGDriveToolHandlers(gdToolsMod.HandleCount, gdToolsMod.HandleList, gdToolsMod.HandleListCallback)
 	app.SetSelectHandlers(

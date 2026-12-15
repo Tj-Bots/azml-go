@@ -40,6 +40,7 @@ var varDescriptions = map[string]string{
 	"DELETE_LINKS":                 "Delete TgLink/Magnet/File on Start of Task to Auto Clean Group. Default is False. Bool",
 	"STATUS_HEADER":                "A line above the status message, shown exactly as set (HTML allowed, e.g. a link inside a blockquote). Empty = none. Default is the TJ Bots links line. Str",
 	"HIDE_FILE_LINKS":              "The finish message in a group has no file links list; the Bot PM copy of it keeps them. Default is False. Bool",
+	"NZB_SEARCH":                   "Adds an NZB button to /search (TorBox Usenet search). TorBox gives that search only to some plans (others get HTTP 429), so it is off by default. Default is False. Bool",
 	"STATUS_QUOTE":                 "Every task of the status in its own quote (Bot Stats stays in one). False = the tasks without a quote, a line between them. Default is False. Bool",
 	"RICH_MESSAGES":                "Send the status as a Telegram Rich Message: a Cancel button inside every task and lines between tasks, instead of /cancel commands. Default is False. Bool",
 	"CLEAN_LOG_MSG":                "Delete the \"Leech Started\" message in LEECH_LOG_ID after the upload is done. Default is False. Bool",

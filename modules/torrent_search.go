@@ -385,7 +385,7 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 	for _, s := range torrentSources {
 		btn.IButton(s.Name, cb(s.Key))
 	}
-	if m.nzbKeyFor(msg.UserID) != "" {
+	if config.Get().NZBSearch && m.nzbKeyFor(msg.UserID) != "" {
 		btn.Row()
 		btn.IButtonStyled("NZB (TorBox)", cb("nzb"), "primary")
 	}
@@ -422,7 +422,7 @@ func (m *SearchModule) HandleSearchCallback(ctx context.Context, peer tg.InputPe
 		return
 	}
 	key := f[3]
-	if key == "nzb" && m.nzbKeyFor(uid) == "" {
+	if key == "nzb" && (!config.Get().NZBSearch || m.nzbKeyFor(uid) == "") {
 		_ = m.sender.AnswerCallback(ctx, queryID, "NZB search needs TorBox", true)
 		return
 	}

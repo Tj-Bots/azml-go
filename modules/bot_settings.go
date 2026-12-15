@@ -85,6 +85,7 @@ var configVarKeys = []string{
 	"RICH_MESSAGES",
 	"STATUS_QUOTE",
 	"HIDE_FILE_LINKS",
+	"NZB_SEARCH",
 	"STATUS_HEADER",
 	"CLEAN_LOG_MSG",
 	"USER_TIME_INTERVAL",

@@ -137,7 +137,7 @@ var nzbSearchBase = "https://search-api.torbox.app" // a var for the tests
 // searchNZB: TorBox's Usenet search (its indexers). The answer is read loosely: the first list
 // of objects in "data", each with a title, a size and the link of its .nzb file.
 func searchNZB(ctx context.Context, q, key string) ([]torResult, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", nzbSearchBase+"/usenet/search/"+url.PathEscape(q), nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", nzbSearchBase+"/usenet/"+url.PathEscape(q), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -158,6 +158,9 @@ func searchNZB(ctx context.Context, q, key string) ([]torResult, error) {
 	}
 	if resp.StatusCode != 200 || (r.Success != nil && !*r.Success) {
 		d := strings.TrimSpace(r.Detail)
+		if resp.StatusCode == 429 {
+			d = "TorBox does not give Usenet search to this plan (HTTP 429)"
+		}
 		if d == "" {
 			d = fmt.Sprintf("HTTP %d", resp.StatusCode)
 		}

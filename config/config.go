@@ -96,6 +96,7 @@ type Config struct {
 	DeleteLinks               bool
 	RichMessages              bool
 	StatusQuote               bool   // every task of the status in a quote
+	NZBSearch                 bool   // the NZB button of /search (TorBox usenet search is plan-gated)
 	HideFileLinks             bool   // the finish message of a group has no file links (they stay in the PM one)
 	StatusHeader              string // HTML of the line above the status ("" = none)
 	CleanLogMsg               bool
@@ -283,6 +284,7 @@ func buildConfig() Config {
 		RichMessages:              getEnvBool("RICH_MESSAGES", false),
 		StatusQuote:               getEnvBool("STATUS_QUOTE", false),
 		HideFileLinks:             getEnvBool("HIDE_FILE_LINKS", false),
+		NZBSearch:                 getEnvBool("NZB_SEARCH", false),
 		StatusHeader:              getEnv("STATUS_HEADER", `<blockquote><a href="https://t.me/Tj_Bots">𝙏𝙟 𝘽𝙤𝙩𝙨</a> • <a href="https://t.me/Tj_Leech_Group">𝙇𝙚𝙚𝙘𝙝 𝙂𝙧𝙤𝙪𝙥</a> • <a href="https://t.me/Tj_Leech">𝙐𝙥𝙙𝙖𝙩𝙚𝙨</a></blockquote>`),
 		CleanLogMsg:               getEnvBool("CLEAN_LOG_MSG", false),
 		UserTimeInterval:          getEnvInt("USER_TIME_INTERVAL", 0),
@@ -547,6 +549,8 @@ func UpdateConfigVar(key, val string) error {
 		GlobalConfig.CleanLogMsg = val == "true" || val == "1"
 	case "STATUS_HEADER":
 		GlobalConfig.StatusHeader = val
+	case "NZB_SEARCH":
+		GlobalConfig.NZBSearch = val == "true" || val == "1"
 	case "HIDE_FILE_LINKS":
 		GlobalConfig.HideFileLinks = val == "true" || val == "1"
 	case "STATUS_QUOTE":
@@ -833,6 +837,7 @@ func configMapLocked() map[string]string {
 		"RICH_MESSAGES":                strconv.FormatBool(GlobalConfig.RichMessages),
 		"STATUS_QUOTE":                 strconv.FormatBool(GlobalConfig.StatusQuote),
 		"HIDE_FILE_LINKS":              strconv.FormatBool(GlobalConfig.HideFileLinks),
+		"NZB_SEARCH":                   strconv.FormatBool(GlobalConfig.NZBSearch),
 		"STATUS_HEADER":                GlobalConfig.StatusHeader,
 		"CLEAN_LOG_MSG":                strconv.FormatBool(GlobalConfig.CleanLogMsg),
 		"USER_TIME_INTERVAL":           strconv.Itoa(GlobalConfig.UserTimeInterval),

@@ -1,6 +1,7 @@
 package web
 
 import (
+	_ "embed"
 	"fmt"
 	"log"
 	"net/http"
@@ -45,8 +46,11 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(homepageHTML))
+	_, _ = w.Write(helpHTML)
 }
+
+//go:embed help.html
+var helpHTML []byte
 
 func handleFiles(w http.ResponseWriter, r *http.Request) {
 	// Path is /app/files/{id}

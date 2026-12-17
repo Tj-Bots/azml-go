@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0d">
+<title>Bot Guide</title>
+<style>
+:root{
+  --bg:#09090b;--bg2:#101013;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);--tx:#ececf0;--mu:#9a9aa6;--dim:#6b6b76;
+  --ac:#d8d8e0;--glow:rgba(255,255,255,.10);--ok:#7fd6a0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;min-height:100vh;overflow-x:hidden}
+::selection{background:rgba(255,255,255,.22);color:#fff}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2a2a31;border-radius:9px}::-webkit-scrollbar-track{background:transparent}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(1200px 700px at 50% -10%,#18181d 0%,var(--bg) 60%)}
+.bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:drift 22s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:420px;height:420px;background:#26262e;left:-120px;top:10%}
+.bg i:nth-child(2){width:360px;height:360px;background:#202026;right:-100px;top:45%;animation-duration:28s}
+.bg i:nth-child(3){width:300px;height:300px;background:#1b1b21;left:40%;bottom:-120px;animation-duration:34s}
+@keyframes drift{to{transform:translate(70px,-50px) scale(1.15)}}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px 80px}
+header{padding:44px 0 18px;text-align:center}
+h1{margin:0;font-size:clamp(26px,5vw,40px);font-weight:700;letter-spacing:-.02em;background:linear-gradient(180deg,#fff,#9d9da8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mu);margin:8px 0 0}
+.bar{position:sticky;top:10px;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;margin:20px 0 18px;border:1px solid var(--line);border-radius:18px;background:rgba(18,18,22,.62);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:transparent;color:var(--mu);font:inherit;font-weight:600;padding:8px 14px;border-radius:12px;cursor:pointer;white-space:nowrap;transition:.2s}
+.tab:hover{color:var(--tx);background:var(--glass)}
+.tab.on{color:#fff;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line2)}
+.lang{display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(0,0,0,.35)}
+.lang button{border:0;background:transparent;color:var(--mu);font:inherit;font-size:13px;padding:5px 10px;border-radius:9px;cursor:pointer;transition:.2s}
+.lang button.on{background:var(--glass2);color:#fff}
+.search{flex:1 1 100%;display:flex}
+.search input{width:100%;border:1px solid var(--line);background:rgba(0,0,0,.32);color:var(--tx);font:inherit;padding:10px 14px;border-radius:12px;outline:none;transition:.2s}
+.search input::placeholder{color:var(--dim)}
+.search input:focus{border-color:var(--line2);box-shadow:0 0 0 4px rgba(255,255,255,.04)}
+@media(min-width:720px){.search{flex:0 0 240px}}
+.grp{margin:26px 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:700}
+[dir=rtl] .grp{letter-spacing:0;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.card{position:relative;padding:13px 15px;border:1px solid var(--line);border-radius:16px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s,border-color .25s,background .25s}
+.card.in{opacity:1;transform:none}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(240px circle at var(--mx,50%) var(--my,0%),var(--glow),transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
+.card:hover{border-color:var(--line2);background:var(--glass2)}
+.card:hover::before{opacity:1}
+.card.wide{grid-column:1/-1}
+.nm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px}
+code,.chip{font:600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(255,255,255,.07);border:1px solid var(--line);padding:2px 8px;border-radius:8px;color:#f2f2f6;display:inline-block;direction:ltr;unicode-bidi:isolate;cursor:pointer;transition:.15s}
+code:hover,.chip:hover{background:rgba(255,255,255,.13)}
+code.al{color:var(--mu);font-weight:500}
+.d{color:var(--mu);font-size:14px}
+.tag{font-size:11px;color:var(--dim);margin-inline-start:auto}
+.guide h3{margin:0 0 6px;font-size:16px}
+.guide ol{margin:6px 0 0;padding-inline-start:20px;color:var(--mu)}
+.guide li{margin:3px 0}
+.empty{text-align:center;color:var(--dim);padding:50px 0}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;padding:9px 16px;border-radius:12px;background:rgba(28,28,33,.9);border:1px solid var(--line2);backdrop-filter:blur(12px);color:var(--ok);font-weight:600;transition:.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{margin-top:50px;text-align:center;color:var(--dim);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.card{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header>
+    <h1 id="ttl"></h1>
+    <p class="sub" id="sub"></p>
+  </header>
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <div class="lang" id="lang"></div>
+    <div class="search"><input id="q" type="search" autocomplete="off"></div>
+  </div>
+  <main id="main"></main>
+  <footer id="foot"></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const L={en:{n:"EN",dir:"ltr"},he:{n:"עב",dir:"rtl"}};
+const UI={
+ en:{title:"Bot Guide",sub:"Commands, flags, settings and quick how-tos.",search:"Search…",copied:"Copied",none:"Nothing found.",foot:"Tap any command or flag to copy it. A CMD_SUFFIX may be added to command names on your bot.",
+  tabs:{cmd:"Commands",flag:"Flags",set:"Settings",guide:"How-to"}},
+ he:{title:"מדריך הבוט",sub:"פקודות, דגלים, הגדרות ומדריכים קצרים.",search:"חיפוש…",copied:"הועתק",none:"לא נמצא כלום.",foot:"לחיצה על פקודה או דגל מעתיקה אותם. ייתכן שבבוט שלך יש סיומת (CMD_SUFFIX) לשמות הפקודות.",
+  tabs:{cmd:"פקודות",flag:"דגלים",set:"הגדרות",guide:"מדריכים"}}
+};
+const G={
+cmd:[
+ {t:{en:"Download",he:"הורדה"},i:[
+  ["/leech","l",{en:"Download a link, magnet, torrent, NZB or file and upload it to Telegram.",he:"מוריד קישור, מגנט, טורנט, NZB או קובץ ומעלה לטלגרם."}],
+  ["/zipleech","zl",{en:"Same, zipped before the upload.",he:"אותו דבר, עם דחיסה ל-ZIP לפני ההעלאה."}],
+  ["/unzipleech","uzl",{en:"Same, extracting zip / rar / 7z first.",he:"אותו דבר, עם חילוץ zip / rar / 7z לפני ההעלאה."}],
+  ["/mirror","m",{en:"Upload to the cloud: Google Drive, RClone or DDL hosts (GoFile, PixelDrain...).",he:"העלאה לענן: Google Drive, RClone או שרתי DDL (GoFile, PixelDrain...)."}],
+  ["/ytdl","y",{en:"yt-dlp download with quality buttons (YouTube and many sites).",he:"הורדה עם yt-dlp וכפתורי איכות (יוטיוב ואתרים רבים)."}],
+  ["/ytdlzip","yz",{en:"The same, zipped.",he:"אותו דבר, בדחיסה."}],
+  ["/cancel","c",{en:"Cancel a task by its gid or by replying to it.",he:"ביטול משימה לפי gid או בתגובה אליה."}],
+  ["/forcestart","fs",{en:"Start a queued task now.",he:"התחלת משימה שממתינה בתור, מיד."}],
+  ["/cancelall","ca",{en:"Cancel all your tasks.",he:"ביטול כל המשימות שלך."}]]},
+ {t:{en:"You",he:"אתה"},i:[
+  ["/us","",{en:"Your settings (works in PM too).",he:"ההגדרות האישיות שלך (גם בפרטי)."}],
+  ["/t","",{en:"Reply to a photo to set it as your thumbnail.",he:"תגובה לתמונה מגדירה אותה כתמונה ממוזערת שלך."}],
+  ["/ar","",{en:"Set or clear your AutoRename template.",he:"הגדרה או ניקוי של תבנית שינוי שם אוטומטית."}],
+  ["/cover","",{en:"Reply to a video to give it your thumbnail / a TMDB poster cover.",he:"תגובה לווידאו מוסיפה לו את התמונה שלך או כרזה מ-TMDB."}],
+  ["/status","s",{en:"All active tasks. Add \"me\" for yours only.",he:"כל המשימות הפעילות. עם \"me\" רק שלך."}],
+  ["/history","",{en:"Your last 10 finished tasks with links.",he:"10 המשימות האחרונות שלך עם קישורים."}],
+  ["/stats","st",{en:"Server statistics.",he:"סטטיסטיקות שרת."}],
+  ["/ping","",{en:"How fast the bot answers.",he:"כמה מהר הבוט עונה."}],
+  ["/premium","",{en:"Your premium status.",he:"מצב הפרימיום שלך."}],
+  ["/dump","",{en:"A join link to the Dump channel (in PM).",he:"קישור הצטרפות לערוץ ה-Dump (בפרטי)."}]]},
+ {t:{en:"Tools",he:"כלים"},i:[
+  ["/search","ts",{en:"Search torrents on many sites (or NZB). Pick a site with the buttons, get magnets.",he:"חיפוש טורנטים בהרבה אתרים (או NZB). בוחרים אתר בכפתורים ומקבלים מגנטים."}],
+  ["/speedtest","sp",{en:"Speed of the server.",he:"מהירות השרת."}],
+  ["/mediainfo","mi",{en:"MediaInfo of a file or a download link.",he:"MediaInfo של קובץ או קישור הורדה."}],
+  ["/count","cnt",{en:"Size, folders and files of a Google Drive link.",he:"גודל, תיקיות וקבצים של קישור Google Drive."}],
+  ["/list","gdsearch",{en:"Search your Google Drive.",he:"חיפוש ב-Google Drive שלך."}],
+  ["/poster","p",{en:"Posters and backdrops of a movie / show, or reply to a file.",he:"כרזות ורקעים של סרט או סדרה, או בתגובה לקובץ."}],
+  ["/imdb","",{en:"Search IMDB.",he:"חיפוש ב-IMDB."}],
+  ["/anime","al",{en:"Search anime on AniList.",he:"חיפוש אנימה ב-AniList."}]]},
+ {t:{en:"Admin / Owner",he:"אדמין / בעלים"},i:[
+  ["/bs","",{en:"Bot settings and variables.",he:"הגדרות ומשתנים של הבוט."}],
+  ["/users","",{en:"User statistics.",he:"סטטיסטיקת משתמשים."}],
+  ["/authorize","a",{en:"Authorize a chat or a user.",he:"הרשאת צ'אט או משתמש."}],
+  ["/unauthorize","ua",{en:"Remove an authorization.",he:"הסרת הרשאה."}],
+  ["/addsudo",  "rmsudo",{en:"Add / remove a sudo user (owner).",he:"הוספה / הסרה של משתמש sudo (בעלים)."}],
+  ["/addpremium","ap",{en:"Add a premium user. /rmpremium (rp) removes.",he:"הוספת משתמש פרימיום. /rmpremium (rp) מסיר."}],
+  ["/blacklist","bl",{en:"Blacklist a user. /rmblacklist (rbl) removes.",he:"הוספה לרשימה שחורה. /rmblacklist (rbl) מסיר."}],
+  ["/broadcast","bc",{en:"Reply to a message to send it to every user.",he:"תגובה להודעה שולחת אותה לכל המשתמשים."}],
+  ["/restart","r",{en:"Restart and update the bot.",he:"הפעלה מחדש ועדכון הבוט."}],
+  ["/log","",{en:"The bot log.",he:"לוג הבוט."}],
+  ["/shell","",{en:"Run a shell command (owner only).",he:"הרצת פקודת shell (בעלים בלבד)."}]]}
+],
+flag:[
+ {t:{en:"Files",he:"פעולות על הקבצים"},i:[
+  ["-z","-zip",{en:"Zip before the upload.",he:"דחיסה ל-ZIP לפני ההעלאה."}],
+  ["-e","-extract / -uz",{en:"Extract zip / rar / 7z before the upload.",he:"חילוץ zip / rar / 7z לפני ההעלאה."}],
+  ["-p pass","",{en:"Password of an encrypted archive (extracts by default).",he:"סיסמה לארכיב מוצפן (ברירת מחדל: חילוץ)."}],
+  ["-j","-join",{en:"Join split files into one.",he:"איחוד קבצים מפוצלים לקובץ אחד."}],
+  ["-n name","",{en:"New file name (spaces allowed).",he:"שם חדש לקובץ (אפשר עם רווחים)."}],
+  ["-sp 1.5GB","",{en:"Custom split size.",he:"גודל פיצול מותאם."}]]},
+ {t:{en:"Upload type",he:"סוג ההעלאה"},i:[
+  ["-d","-doc / -asdoc",{en:"Send as a file, not a video.",he:"שליחה כקובץ ולא כווידאו."}],
+  ["-med","-media",{en:"Send as media.",he:"שליחה כמדיה."}],
+  ["-t url","",{en:"Thumbnail from an image link.",he:"תמונה ממוזערת מקישור לתמונה."}],
+  ["-ss 5","",{en:"Number of screenshots to send from the video.",he:"כמה צילומי מסך לשלוח מהווידאו."}],
+  ["-ud id","",{en:"Also send to a dump channel (its id).",he:"שליחה גם לערוץ Dump (המזהה שלו)."}]]},
+ {t:{en:"Selection and many files",he:"בחירה והרבה קבצים"},i:[
+  ["-s","-select",{en:"Pick files from a torrent / folder on a web page.",he:"בחירת קבצים מתוך טורנט או תיקייה בדף web."}],
+  ["-i 3","",{en:"Several links in a row (reply to the first).",he:"כמה קישורים ברצף (תגובה לראשון)."}],
+  ["-b","-bulk 5:10",{en:"Many links from one message, optional range.",he:"הרבה קישורים מהודעה אחת, אפשר טווח."}],
+  ["-m [name]","-sd",{en:"All files of the run into one folder (with -i or -b).",he:"כל קבצי הריצה לאותה תיקייה (עם -i או -b)."}]]},
+ {t:{en:"Video and audio",he:"וידאו ואודיו"},i:[
+  ["-vt","",{en:"Video tools menu (buttons for actions).",he:"תפריט כלי וידאו (כפתורים לבחירת פעולות)."}],
+  ["-st","-streams",{en:"Extract audio and subtitle streams to files.",he:"חילוץ שמע וכתוביות לקבצים נפרדים."}],
+  ["-ea","-ea mp3",{en:"Extract the audio only.",he:"חילוץ שמע בלבד."}],
+  ["-cv mkv","",{en:"Convert the video to another format.",he:"המרת וידאו לפורמט אחר."}],
+  ["-ca mp3","",{en:"Convert the audio to another format.",he:"המרת אודיו לפורמט אחר."}],
+  ["-ff key","",{en:"Run a saved FFmpeg command from /us.",he:"הרצת פקודת FFmpeg שהוגדרה ב-/us."}],
+  ["-meta text","",{en:"Add metadata to the file.",he:"הוספת מטא-דאטה לקובץ."}]]},
+ {t:{en:"Protected links and more",he:"אתרים מוגנים ועוד"},i:[
+  ["-u user","-p pass",{en:"Log in to a protected link.",he:"כניסה לקישור מוגן בשם משתמש וסיסמה."}],
+  ["-h headers","",{en:"Custom HTTP headers.",he:"כותרות HTTP מותאמות."}],
+  ["-up gd","-up rc / host",{en:"Destination for /mirror and /ytdl: gd, rc or a DDL host.",he:"יעד ל-/mirror ול-/ytdl: gd, rc או שרת DDL."}],
+  ["-opt {…}","(ytdl)",{en:"yt-dlp options as JSON on /ytdl.",he:"אפשרויות yt-dlp כ-JSON ב-/ytdl."}]]}
+],
+set:[
+ {t:{en:"/us — yours",he:"/us — האישיות שלך"},i:[
+  ["Leech Settings","",{en:"Split size, caption, prefix / suffix, rename, dump channel, excluded extensions, metadata, auto flags, watermark, auto thumbnail.",he:"גודל פיצול, כיתוב, קידומת / סיומת, שינוי שם, ערוץ dump, סיומות מוחרגות, מטא-דאטה, דגלים אוטומטיים, סימן מים, תמונה אוטומטית."}],
+  ["Mirror Settings","",{en:"Default host, folders and text options for /mirror.",he:"שרת ברירת מחדל, תיקיות והגדרות טקסט ל-/mirror."}],
+  ["Universal","",{en:"yt-dlp options and cookies, MEGA login, FFmpeg commands, MediaInfo, import / export.",he:"אפשרויות ו-cookies של yt-dlp, כניסה ל-MEGA, פקודות FFmpeg, MediaInfo, ייבוא / ייצוא."}],
+  ["TorBox Key","",{en:"Your own TorBox account for torrents, Mega and NZB. The bot's limits still apply.",he:"חשבון TorBox משלך לטורנטים, מגה ו-NZB. המגבלות של הבוט נשארות."}]]},
+ {t:{en:"/bs — the owner's",he:"/bs — של הבעלים"},i:[
+  ["STATUS_QUOTE / RICH_MESSAGES","",{en:"Look of the status and the messages.",he:"מראה הסטטוס וההודעות."}],
+  ["HIDE_FILE_LINKS","",{en:"No file links in the group finish message (kept in PM).",he:"בלי רשימת קישורי קבצים בהודעת הסיום בקבוצה (נשארת בפרטי)."}],
+  ["TORBOX_API / MODE / ACCESS / USER_TASKS","",{en:"TorBox: key, what it handles, who may use it, tasks per user.",he:"TorBox: מפתח, מה הוא מטפל, מי מורשה, מספר משימות למשתמש."}],
+  ["TORRENT_TIMEOUT","",{en:"Stop a torrent that does not start in time.",he:"עצירת טורנט שלא מתחיל בזמן."}],
+  ["EXTENSION_FILTER","",{en:"Skip files by extension (.nfo) or word in the name.",he:"דילוג על קבצים לפי סיומת (.nfo) או מילה בשם."}],
+  ["AUTO_THUMBNAIL / TMDB_ACCESS_TOKEN","",{en:"Posters from TMDB as thumbnails.",he:"כרזות מ-TMDB כתמונות ממוזערות."}],
+  ["NEWZNAB_URL / NEWZNAB_API","",{en:"NZB indexer for the NZB search.",he:"אינדקסר NZB לחיפוש NZB."}]]}
+],
+guide:[
+ {t:{en:"How to…",he:"איך…"},i:[
+  {g:1,h:{en:"Upload 2 files to the same folder",he:"להעלות 2 קבצים לאותה תיקייה"},s:{en:["Send the first link with <code>-i 2 -m</code>","Reply to it with the second link","Both go to one folder"],he:["שלח את הקישור הראשון עם <code>-i 2 -m</code>","הגב עליו עם הקישור השני","שניהם נכנסים לאותה תיקייה"]}},
+  {g:1,h:{en:"Pick files from a torrent",he:"לבחור קבצים מתוך טורנט"},s:{en:["Add <code>-s</code> to the command","Open the web page the bot sends","Tick the files and press Done"],he:["הוסף <code>-s</code> לפקודה","פתח את דף ה-web שהבוט שולח","סמן קבצים ולחץ סיום"]}},
+  {g:1,h:{en:"Download an NZB",he:"להוריד NZB"},s:{en:["Needs TorBox with Usenet on your plan","Send the .nzb file or its link with <code>/leech</code>","From <code>/search</code> → NZB, press a number, then reply to the file with <code>/leech</code>"],he:["צריך TorBox עם Usenet בתוכנית","שלח את קובץ ה-nzb או הקישור עם <code>/leech</code>","מ-<code>/search</code> ← NZB, לחץ על מספר, ואז הגב לקובץ עם <code>/leech</code>"]}},
+  {g:1,h:{en:"Use your own TorBox",he:"להשתמש ב-TorBox שלך"},s:{en:["<code>/us</code> → Universal → TorBox Key","Send your API key (the message is deleted)","Your torrents and NZB now use your plan"],he:["<code>/us</code> ← Universal ← TorBox Key","שלח את מפתח ה-API (ההודעה נמחקת)","הטורנטים וה-NZB שלך ירוצו על התוכנית שלך"]}},
+  {g:1,h:{en:"Send a Telegram link",he:"להוריד מקישור t.me"},s:{en:["Send the t.me link of a message with files to <code>/leech</code>","The bot takes the files from it"],he:["שלח קישור t.me של הודעה עם קבצים ל-<code>/leech</code>","הבוט לוקח ממנה את הקבצים"]}}
+ ]}
+]};
+let lang=localStorage.getItem("hl")||((navigator.language||"").startsWith("he")?"he":"en"),tab="cmd";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function card(it,k){
+ if(it.g)return `<div class="card guide wide"><h3>${esc(it.h[lang])}</h3><ol>${it.s[lang].map(x=>`<li>${x}</li>`).join("")}</ol></div>`;
+ const [n,a,d]=it;
+ return `<div class="card"><div class="nm"><code data-c="${esc(n)}">${esc(n)}</code>${a?`<code class="al" data-c="${esc(a)}">${esc(a)}</code>`:""}</div><div class="d">${esc(d[lang])}</div></div>`;
+}
+function render(){
+ document.documentElement.lang=lang;document.documentElement.dir=L[lang].dir;
+ const u=UI[lang];document.title=u.title;$("#ttl").textContent=u.title;$("#sub").textContent=u.sub;$("#q").placeholder=u.search;$("#foot").textContent=u.foot;
+ $("#tabs").innerHTML=Object.keys(u.tabs).map(k=>`<button class="tab${k===tab?" on":""}" data-t="${k}">${u.tabs[k]}</button>`).join("");
+ $("#lang").innerHTML=Object.keys(L).map(k=>`<button class="${k===lang?"on":""}" data-l="${k}">${L[k].n}</button>`).join("");
+ const q=$("#q").value.trim().toLowerCase();let out="",any=false;
+ for(const gr of G[tab]){
+  const items=gr.i.filter(it=>!q||JSON.stringify(it).toLowerCase().includes(q)||(it.g&&JSON.stringify(it).toLowerCase().includes(q)));
+  if(!items.length)continue;any=true;
+  out+=`<div class="grp">${esc(gr.t[lang])}</div><div class="grid">${items.map(i=>card(i,tab)).join("")}</div>`;
+ }
+ $("#main").innerHTML=any?out:`<div class="empty">${u.none}</div>`;
+ let n=0;document.querySelectorAll(".card").forEach(c=>{setTimeout(()=>c.classList.add("in"),Math.min(n++,24)*28)});
+}
+document.addEventListener("click",e=>{
+ const t=e.target.closest(".tab");if(t){tab=t.dataset.t;render();return}
+ const l=e.target.closest("[data-l]");if(l){lang=l.dataset.l;try{localStorage.setItem("hl",lang)}catch(_){}render();return}
+ const c=e.target.closest("code[data-c]");if(c){const v=c.dataset.c;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).catch(()=>{const x=document.createElement("textarea");x.value=v;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(_){}x.remove()});
+  const T=$("#toast");T.textContent=UI[lang].copied+": "+v;T.classList.add("show");clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove("show"),1300)}
+});
+document.addEventListener("mousemove",e=>{const c=e.target.closest&&e.target.closest(".card");if(c){const r=c.getBoundingClientRect();c.style.setProperty("--mx",(e.clientX-r.left)+"px");c.style.setProperty("--my",(e.clientY-r.top)+"px")}});
+$("#q").addEventListener("input",render);
+render();
+</script>
+</body>
+</html>

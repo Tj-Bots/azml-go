@@ -98,6 +98,8 @@ type Config struct {
 	StatusQuote               bool   // every task of the status in a quote
 	NewznabURL                string // an NZB indexer (Newznab API) for the NZB search of /search
 	NewznabAPI                string
+	SmallCapsButtons          bool   // the small caps font on the buttons (False = normal text like the Python bot)
+	ButtonIcons               bool   // Back / Close as ◀️ / ❌ instead of text
 	HideFileLinks             bool   // the finish message of a group has no file links (they stay in the PM one)
 	StatusHeader              string // HTML of the line above the status ("" = none)
 	CleanLogMsg               bool
@@ -285,6 +287,8 @@ func buildConfig() Config {
 		RichMessages:              getEnvBool("RICH_MESSAGES", false),
 		StatusQuote:               getEnvBool("STATUS_QUOTE", false),
 		HideFileLinks:             getEnvBool("HIDE_FILE_LINKS", false),
+		SmallCapsButtons:          getEnvBool("SMALL_CAPS_BUTTONS", false),
+		ButtonIcons:               getEnvBool("BUTTON_ICONS", false),
 		NewznabURL:                getEnv("NEWZNAB_URL", ""),
 		NewznabAPI:                getEnv("NEWZNAB_API", ""),
 		StatusHeader:              getEnv("STATUS_HEADER", `<blockquote><a href="https://t.me/Tj_Bots">𝙏𝙟 𝘽𝙤𝙩𝙨</a> • <a href="https://t.me/Tj_Leech_Group">𝙇𝙚𝙚𝙘𝙝 𝙂𝙧𝙤𝙪𝙥</a> • <a href="https://t.me/Tj_Leech">𝙐𝙥𝙙𝙖𝙩𝙚𝙨</a></blockquote>`),
@@ -555,6 +559,10 @@ func UpdateConfigVar(key, val string) error {
 		GlobalConfig.NewznabURL = val
 	case "NEWZNAB_API":
 		GlobalConfig.NewznabAPI = val
+	case "SMALL_CAPS_BUTTONS":
+		GlobalConfig.SmallCapsButtons = val == "true" || val == "1"
+	case "BUTTON_ICONS":
+		GlobalConfig.ButtonIcons = val == "true" || val == "1"
 	case "HIDE_FILE_LINKS":
 		GlobalConfig.HideFileLinks = val == "true" || val == "1"
 	case "STATUS_QUOTE":
@@ -841,6 +849,8 @@ func configMapLocked() map[string]string {
 		"RICH_MESSAGES":                strconv.FormatBool(GlobalConfig.RichMessages),
 		"STATUS_QUOTE":                 strconv.FormatBool(GlobalConfig.StatusQuote),
 		"HIDE_FILE_LINKS":              strconv.FormatBool(GlobalConfig.HideFileLinks),
+		"SMALL_CAPS_BUTTONS":           strconv.FormatBool(GlobalConfig.SmallCapsButtons),
+		"BUTTON_ICONS":                 strconv.FormatBool(GlobalConfig.ButtonIcons),
 		"NEWZNAB_URL":                  GlobalConfig.NewznabURL,
 		"NEWZNAB_API":                  GlobalConfig.NewznabAPI,
 		"STATUS_HEADER":                GlobalConfig.StatusHeader,

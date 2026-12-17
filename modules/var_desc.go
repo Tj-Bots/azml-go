@@ -42,6 +42,8 @@ var varDescriptions = map[string]string{
 	"HIDE_FILE_LINKS":              "The finish message in a group has no file links list; the Bot PM copy of it keeps them. Default is False. Bool",
 	"NEWZNAB_URL":                  "An NZB indexer (Newznab API, e.g. https://nzbfinder.ws) for the NZB button of /search. Needs NEWZNAB_API and TorBox. Empty = no NZB search. Str",
 	"NEWZNAB_API":                  "The API key of the NZB indexer. Never shown in chat. Str",
+	"SMALL_CAPS_BUTTONS":           "The buttons in the small caps font (ᴠɪᴇᴡ ɪɴ ʙᴏᴛ ᴘᴍ). False = normal text like the Python bot. Default is False. Bool",
+	"BUTTON_ICONS":                 "Back and Close buttons as ◀️ and ❌ instead of the words. Default is False. Bool",
 	"STATUS_QUOTE":                 "Every task of the status in its own quote (Bot Stats stays in one). False = the tasks without a quote, a line between them. Default is False. Bool",
 	"RICH_MESSAGES":                "Send the status as a Telegram Rich Message: a Cancel button inside every task and lines between tasks, instead of /cancel commands. Default is False. Bool",
 	"CLEAN_LOG_MSG":                "Delete the \"Leech Started\" message in LEECH_LOG_ID after the upload is done. Default is False. Bool",

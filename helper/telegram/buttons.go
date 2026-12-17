@@ -1,6 +1,7 @@
 package telegram
 
 import (
+	"azml-go/config"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -8,6 +9,24 @@ import (
 
 	"github.com/gotd/td/tg"
 )
+
+// buttonText: the text of a button, in the font chosen by SMALL_CAPS_BUTTONS; BUTTON_ICONS: Back
+// and Close as the icons.
+func buttonText(t string) string {
+	cfg := config.Get()
+	if cfg.ButtonIcons {
+		switch t {
+		case "Back":
+			return "◀️"
+		case "Close":
+			return "❌"
+		}
+	}
+	if cfg.SmallCapsButtons {
+		return ToSmallCaps(t)
+	}
+	return t
+}
 
 type InlineButton struct {
 	Text  string
@@ -32,7 +51,7 @@ func NewButtonMaker() *ButtonMaker {
 
 func (b *ButtonMaker) IButton(text, data string) {
 	btn := InlineButton{
-		Text: ToSmallCaps(text), // the small caps font for every button
+		Text: buttonText(text),
 		Data: data,
 	}
 	b.buttons = append(b.buttons, btn)
@@ -41,7 +60,7 @@ func (b *ButtonMaker) IButton(text, data string) {
 
 func (b *ButtonMaker) IButtonStyled(text, data, style string) {
 	btn := InlineButton{
-		Text:  ToSmallCaps(text),
+		Text:  buttonText(text),
 		Data:  data,
 		Style: style,
 	}
@@ -51,7 +70,7 @@ func (b *ButtonMaker) IButtonStyled(text, data, style string) {
 
 func (b *ButtonMaker) UButton(text, url string) {
 	btn := InlineButton{
-		Text: ToSmallCaps(text), // the small caps font for every button
+		Text: buttonText(text),
 		URL:  url,
 	}
 	b.buttons = append(b.buttons, btn)
@@ -60,7 +79,7 @@ func (b *ButtonMaker) UButton(text, url string) {
 
 func (b *ButtonMaker) UButtonStyled(text, url, style string) {
 	btn := InlineButton{
-		Text:  ToSmallCaps(text),
+		Text:  buttonText(text),
 		URL:   url,
 		Style: style,
 	}

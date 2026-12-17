@@ -383,8 +383,11 @@ func (m *SearchModule) HandleSearch(ctx context.Context, peer tg.InputPeerClass,
 	cb := func(key string) string { return fmt.Sprintf("srch %d %s %s", msg.UserID, sid, key) }
 	btn.IButtonStyled("All Torrents", cb("all"), "success")
 	btn.Row()
-	for _, s := range torrentSources {
+	for i, s := range torrentSources {
 		btn.IButton(s.Name, cb(s.Key))
+		if i%2 == 1 { // two sites in a row, so the names are readable
+			btn.Row()
+		}
 	}
 	if m.nzbReady(msg.UserID) {
 		btn.Row()

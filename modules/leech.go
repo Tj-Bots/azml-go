@@ -2445,7 +2445,7 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 			pmBtn.Row()
 		}
 		pm := &tg.InputPeerUser{UserID: msg.UserID, AccessHash: telegram.GetUserAccessHash(msg.UserID)}
-		if _, err := m.sender.SendMessageWithButtons(ctx, pm, pmText, 0, pmBtn, 1); err != nil {
+		if _, err := m.sender.SendMessageWithButtons(ctx, pm, pmText, pmStartID, pmBtn, 1); err != nil {
 			log.Printf("[Leech] finish message to the PM of %d: %v", msg.UserID, err)
 		}
 	}

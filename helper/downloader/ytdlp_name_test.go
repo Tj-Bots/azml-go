@@ -29,3 +29,12 @@ func TestCleanDirectName(t *testing.T) {
 		t.Fatal("path name")
 	}
 }
+
+func TestSniffExt(t *testing.T) {
+	d := t.TempDir()
+	p := d + "/a.webm"
+	os.WriteFile(p, append([]byte{0, 0, 0, 24}, []byte("ftypisom0000")...), 0o644)
+	if got := sniffExt(p, ".webm"); got != ".mp4" {
+		t.Fatal(got)
+	}
+}

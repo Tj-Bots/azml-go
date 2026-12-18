@@ -3,9 +3,11 @@ package downloader
 import (
 	"bufio"
 	"context"
+	"crypto/sha1"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -139,7 +141,7 @@ func (y *YtDlpDownloader) Download(ctx context.Context, link, outDir, customForm
 	}
 
 	if downloadedFile != "" {
-		return downloadedFile, nil
+		return cleanDirectName(downloadedFile, link), nil
 	}
 
 	// Scan outDir for any created file
@@ -355,4 +357,47 @@ func ytETA(s string) string {
 		return "-"
 	}
 	return ext.GetReadableTime(sec)
+}
+
+// cleanDirectName: a direct link with a query string (a CDN link) gets the title
+// "generic_video_#?expires=...&sig=..." from yt-dlp. Such a file is renamed: the file name of the
+// link's path if it has one, else the site and a short code of the link.
+func cleanDirectName(path, link string) string {
+	base := filepath.Base(path)
+	fext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, fext)
+	garbage := strings.Contains(stem, "？") || strings.Contains(stem, "?") ||
+		(strings.Contains(stem, "=") && strings.Contains(stem, "&")) || strings.HasPrefix(stem, "generic_video")
+	if !garbage {
+		return path
+	}
+	u, err := url.Parse(link)
+	if err != nil {
+		return path
+	}
+	name := ""
+	if seg := filepath.Base(u.Path); seg != "." && seg != "/" && seg != "" {
+		name = strings.TrimSuffix(seg, filepath.Ext(seg))
+		if un, e := url.PathUnescape(name); e == nil {
+			name = un
+		}
+	}
+	if len(name) < 3 {
+		host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+		parts := strings.Split(host, ".")
+		site := host
+		if len(parts) >= 2 {
+			site = parts[len(parts)-2]
+		}
+		sum := sha1.Sum([]byte(link))
+		name = fmt.Sprintf("%s_%x", site, sum[:3])
+	}
+	dst := filepath.Join(filepath.Dir(path), name+fext)
+	if _, err := os.Stat(dst); err == nil {
+		return path // never over another file
+	}
+	if os.Rename(path, dst) != nil {
+		return path
+	}
+	return dst
 }

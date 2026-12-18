@@ -392,7 +392,6 @@ func cleanDirectName(path, link string) string {
 		sum := sha1.Sum([]byte(link))
 		name = fmt.Sprintf("%s_%x", site, sum[:3])
 	}
-	fext = sniffExt(path, fext)
 	dst := filepath.Join(filepath.Dir(path), name+fext)
 	if _, err := os.Stat(dst); err == nil {
 		return path // never over another file
@@ -401,32 +400,4 @@ func cleanDirectName(path, link string) string {
 		return path
 	}
 	return dst
-}
-
-// sniffExt: yt-dlp's generic extractor guesses the extension (often .webm); the real container is
-// read from the file's first bytes (MP4/MOV "ftyp", Matroska/WebM EBML, MPEG-TS, FLV).
-func sniffExt(path, def string) string {
-	f, err := os.Open(path)
-	if err != nil {
-		return def
-	}
-	defer f.Close()
-	b := make([]byte, 64)
-	n, _ := f.Read(b)
-	b = b[:n]
-	switch {
-	case len(b) >= 12 && string(b[4:8]) == "ftyp":
-		if string(b[8:10]) == "qt" {
-			return ".mov"
-		}
-		return ".mp4"
-	case len(b) >= 4 && b[0] == 0x1A && b[1] == 0x45 && b[2] == 0xDF && b[3] == 0xA3:
-		if strings.Contains(string(b), "webm") {
-			return ".webm"
-		}
-		return ".mkv"
-	case len(b) >= 3 && string(b[:3]) == "FLV":
-		return ".flv"
-	}
-	return def
 }

@@ -213,11 +213,11 @@ func (m *AuthorizeModule) HandleCheckPremium(ctx context.Context, peer tg.InputP
 	}
 	text := fmt.Sprintf("㊂ <b><u>Premium Status :</u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>User :</b> <code>%d</code>\n"+
-		"┠ <b>Status :</b> %s\n"+
+		"<b>┊</b> <b>Status :</b> %s\n"+
 		"<b>╰</b> <b>Remaining :</b> <code>%s</code></blockquote>\n\n"+
 		"<blockquote><b>╭</b> <b>Premium gives :</b>\n"+
-		"┠ %s tasks at once (instead of %d)\n"+
-		"┠ The bot in private chat\n"+
+		"<b>┊</b> %s tasks at once (instead of %d)\n"+
+		"<b>┊</b> The bot in private chat\n"+
 		"<b>╰</b> The Dump channel: <code>%s</code></blockquote>",
 		targetID, status, remaining, tasks, cfg.UserMaxTasks, telegram.Cmd("dump"))
 	if !telegram.IsPremium(targetID, m.userMap) {
@@ -279,7 +279,7 @@ func (m *AuthorizeModule) HandleDump(ctx context.Context, peer tg.InputPeerClass
 	btn.UButtonStyled("📥 Join Dump Channel", link, "primary")
 	btn.Row()
 	text := "㊂ <b><u>Dump Channel :</u></b>\n\n<blockquote><b>╭</b> For you only, works once\n" +
-		"┠ Valid for 5 minutes\n<b>╰</b> A new " + telegram.Cmd("dump") + " cancels this link</blockquote>"
+		"<b>┊</b> Valid for 5 minutes\n<b>╰</b> A new " + telegram.Cmd("dump") + " cancels this link</blockquote>"
 	if id, err := m.sender.SendMessageWithButtons(ctx, peer, text, msg.MessageID, btn, 1); err == nil && id > 0 {
 		m.sender.AutoDeleteMessage(peer, id, 300) // the link is dead after 5 minutes anyway
 	}
@@ -415,7 +415,7 @@ func (m *AuthorizeModule) HandleUsers(ctx context.Context, peer tg.InputPeerClas
 		var sb strings.Builder
 		sb.WriteString(fmt.Sprintf("<blockquote><b>╭</b> <b>%s :</b> %d", title, len(ids)))
 		for i, id := range shown {
-			mark := "┠"
+			mark := "<b>┊</b>"
 			if i == len(shown)-1 && more == 0 {
 				mark = "<b>╰</b>"
 			}
@@ -442,9 +442,9 @@ func (m *AuthorizeModule) HandleUsers(ctx context.Context, peer tg.InputPeerClas
 	default:
 		text = fmt.Sprintf("㊂ <b><u>Users :</u></b>\n\n"+
 			"<blockquote><b>╭</b> <b>Saved users / chats :</b> %d\n"+
-			"┠ <b>Authorized :</b> %d\n"+
-			"┠ <b>Sudo :</b> %d\n"+
-			"┠ <b>Premium :</b> %d\n"+
+			"<b>┊</b> <b>Authorized :</b> %d\n"+
+			"<b>┊</b> <b>Sudo :</b> %d\n"+
+			"<b>┊</b> <b>Premium :</b> %d\n"+
 			"<b>╰</b> <b>Blacklisted :</b> %d</blockquote>\n\n"+
 			"➲ <i>Lists:</i> /authlist /sudolist /blacklisted",
 			len(all), len(auth), len(sudo), len(prem), len(black))

@@ -271,9 +271,9 @@ func (p *ytdlPending) header(title string) string {
 	sb.WriteString("㊂ <b><u>" + title + " :</u></b>\n\n<blockquote>")
 	sb.WriteString(fmt.Sprintf("<b>╭</b> <b>Title :</b> %s\n", telegram.EscapeHTML(name)))
 	if p.info != nil && p.info.IsPlaylist {
-		sb.WriteString(fmt.Sprintf("┠ <b>Playlist :</b> %d items\n", p.info.Count))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Playlist :</b> %d items\n", p.info.Count))
 	} else if p.info != nil && p.info.Duration > 0 {
-		sb.WriteString(fmt.Sprintf("┠ <b>Duration :</b> %s\n", ext.GetReadableTime(int64(p.info.Duration))))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Duration :</b> %s\n", ext.GetReadableTime(int64(p.info.Duration))))
 	}
 	sb.WriteString(fmt.Sprintf("<b>╰</b> <b>Timeout :</b> %s</blockquote>", ext.GetReadableTime(int64(left.Seconds()))))
 	return sb.String()

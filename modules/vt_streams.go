@@ -239,7 +239,7 @@ func (st *vtState) streamPage(b *telegram.ButtonMaker) (string, bool) {
 		}
 		return "㊂ <b><u>Video Tools : Translate Subtitles</u></b>\n\n" +
 			"<blockquote><b>╭</b> <b>To :</b> " + lang + "\n" +
-			"┠ <b>Subtitle :</b> " + which + "\n" +
+			"<b>┊</b> <b>Subtitle :</b> " + which + "\n" +
 			"<b>╰</b> <b>Keep Original :</b> " + keep + "</blockquote>", true
 	}
 	return "", false

@@ -77,8 +77,8 @@ func exportSettings(version string) ([]byte, int) {
 func (m *BotSettingsModule) sendExport(ctx context.Context, peer tg.InputPeerClass, replyTo int, version string) error {
 	data, n := exportSettings(version)
 	caption := fmt.Sprintf("⌬ <b>Bot Settings Export</b>\n\n"+
-		"┠ <b>Variables:</b> %d (only the changed ones)\n"+
-		"╰ <i>Not included: BOT_TOKEN, OWNER_ID, TELEGRAM_API, TELEGRAM_HASH, DATABASE_URL, DATABASE_NAME, "+
+		"<b>┊</b> <b>Variables:</b> %d (only the changed ones)\n"+
+		"<b>╰</b> <i>Not included: BOT_TOKEN, OWNER_ID, TELEGRAM_API, TELEGRAM_HASH, DATABASE_URL, DATABASE_NAME, "+
 		"BOT_TOKENS, USER_SESSION_STRING, BASE_URL, CMD_SUFFIX</i>\n\n"+
 		"<i>To import: send this file to the other bot (or /bs → Import/Export Settings → Import).</i>", n)
 	_, err := m.sender.SendDocumentBytes(ctx, peer, SettingsFileName, data, caption, replyTo, nil)
@@ -144,14 +144,14 @@ func (m *BotSettingsModule) ImportSettings(ctx context.Context, peer tg.InputPee
 
 	var sb strings.Builder
 	sb.WriteString("✓ <b>Imported</b>\n")
-	sb.WriteString(fmt.Sprintf("┠ <b>Applied:</b> %d\n", len(applied)))
+	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Applied:</b> %d\n", len(applied)))
 	if len(skipped) > 0 {
-		sb.WriteString(fmt.Sprintf("┠ <b>Skipped:</b> <code>%s</code>\n", telegram.EscapeHTML(strings.Join(skipped, " "))))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Skipped:</b> <code>%s</code>\n", telegram.EscapeHTML(strings.Join(skipped, " "))))
 	}
 	if len(needRestart) > 0 {
-		sb.WriteString(fmt.Sprintf("╰ <b>Apply after /restart:</b> <code>%s</code>", strings.Join(needRestart, " ")))
+		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>Apply after /restart:</b> <code>%s</code>", strings.Join(needRestart, " ")))
 	} else {
-		sb.WriteString("╰ <i>Everything applies at once.</i>")
+		sb.WriteString("<b>╰</b> <i>Everything applies at once.</i>")
 	}
 	text, btn := m.buildIEMenu(sb.String())
 	_ = m.sender.EditMessageWithButtons(ctx, peer, promptMsgID, text, btn, 2)
@@ -161,7 +161,7 @@ func (m *BotSettingsModule) ImportSettings(ctx context.Context, peer tg.InputPee
 func (m *BotSettingsModule) buildIEMenu(note string) (string, *telegram.ButtonMaker) {
 	text := "㊂ <b><u>Import/Export Settings :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>Export :</b> <i>a file with every changed variable, sent here (PM only).</i>\n" +
-		"<b>┠</b> <b>Import :</b> <i>send that file and the variables are set and saved.</i>\n" +
+		"<b>┊</b> <b>Import :</b> <i>send that file and the variables are set and saved.</i>\n" +
 		"<b>╰</b> <b>Never included :</b> <i>BOT_TOKEN, OWNER_ID, TELEGRAM_API, TELEGRAM_HASH, DATABASE_URL, DATABASE_NAME, BOT_TOKENS, USER_SESSION_STRING, BASE_URL</i></blockquote>"
 	if note != "" {
 		text += "\n\n" + note

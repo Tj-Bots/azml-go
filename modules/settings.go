@@ -358,8 +358,8 @@ func (m *SettingsModule) buildMainMenu(u *types.UserSettings, name string) (stri
 	}
 	text := fmt.Sprintf("㊂ <b><u>User Settings :</u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>Name :</b> <a href=\"tg://user?id=%d\">%s</a> ( <code>%d</code> )\n"+
-		"┠ <b>Username :</b> %s\n"+
-		"┠ <b>Telegram DC :</b> %s\n"+
+		"<b>┊</b> <b>Username :</b> %s\n"+
+		"<b>┊</b> <b>Telegram DC :</b> %s\n"+
 		"<b>╰</b> <b>Language :</b> %s</blockquote>",
 		u.UserID, telegram.EscapeHTML(name), u.UserID, telegram.EscapeHTML(uname), dc, telegram.EscapeHTML(lang))
 
@@ -490,25 +490,25 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 	// Exact AZML text format with small caps header
 	text := fmt.Sprintf("㊂ <b><u>%s for %s</u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>Daily Leech :</b> <code>%s</code> per day\n"+
-		"┠ <b>Leech Type :</b> <i>%s</i>\n"+
-		"┠ <b>Custom Thumbnail :</b> <i>%s</i>\n"+
-		"┠ <b>Leech Split Size :</b> <code>%s</code>\n"+
-		"┠ <b>Equal Splits :</b> <i>%s</i>\n"+
-		"┠ <b>Media Group :</b> <i>%s</i>\n"+
-		"┠ <b>Leech Caption :</b> <code>%s</code>\n"+
-		"┠ <b>Leech Prefix :</b> <code>%s</code>\n"+
-		"┠ <b>Leech Suffix :</b> <code>%s</code>\n"+
-		"┠ <b>Leech Dumps :</b> <code>%s</code>\n"+
-		"┠ <b>AutoRename Template :</b> <code>%s</code>\n"+
-		"┠ <b>Regex Remname :</b> <code>%s</code>\n"+
-		"┠ <b>Rename Method :</b> <i>%s</i>\n"+
-		"┠ <b>AutoRename :</b> <i>%s</i>\n"+
-		"┠ <b>Auto Thumbnail :</b> <i>%s</i>\n"+
-		"┠ <b>Leech Metadata :</b> <code>%s</code>\n"+
-		"┠ <b>Caption Font :</b> <i>%s</i>\n"+
-		"┠ <b>Excluded Ext :</b> <code>%s</code>\n"+
-		"┠ <b>Screenshots :</b> <i>%s</i>\n"+
-		"┠ <b>Auto Leech :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Leech Type :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Custom Thumbnail :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Leech Split Size :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Equal Splits :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Media Group :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Leech Caption :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Leech Prefix :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Leech Suffix :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Leech Dumps :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>AutoRename Template :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Regex Remname :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Rename Method :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>AutoRename :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Auto Thumbnail :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Leech Metadata :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Caption Font :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Excluded Ext :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Screenshots :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Auto Leech :</b> <i>%s</i>\n"+
 		"<b>╰</b> <b>Sample Video :</b> <i>%s</i></blockquote>",
 		"Leech Settings",
 		nameTag, dlStr, ltype, thumbStatus, splitSize, equalSplits, mediaGroup,
@@ -2149,10 +2149,10 @@ func (m *SettingsModule) buildUniversalMenu(u *types.UserSettings) (string, *tel
 	tasks, dailyBytes := ext.GetUserDailyStats(u.UserID)
 	text := fmt.Sprintf("㊂ <b><u>Universal Settings : <a href=\"tg://user?id=%d\">%s</a></u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>Daily Tasks :</b> <code>%d</code> today\n"+
-		"┠ <b>Daily Leech :</b> <code>%s</code> today\n"+
-		"┠ <b>YT-DLP Options :</b> <i>%s</i>\n"+
-		"┠ <b>YT-DLP Cookies :</b> <i>%s</i>\n"+
-		"┠ <b>TorBox :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Daily Leech :</b> <code>%s</code> today\n"+
+		"<b>┊</b> <b>YT-DLP Options :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>YT-DLP Cookies :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>TorBox :</b> <i>%s</i>\n"+
 		"<b>╰</b> <b>MediaInfo Mode :</b> <i>%s</i></blockquote>",
 		u.UserID, telegram.EscapeHTML(name), tasks, ext.GetReadableFileSize(dailyBytes), existsText(u.YtOpt != ""), existsText(u.YtCookies != ""), map[bool]string{true: "Own Key", false: "Bot Default"}[u.TorBoxKey != ""], onOff(u.MediaInfoOn(config.Get().ShowMediaInfo)))
 	btn := telegram.NewButtonMaker()
@@ -2271,7 +2271,7 @@ func (m *SettingsModule) buildTorBoxKeyMenu(u *types.UserSettings, note string) 
 	}
 	text := "㊂ <b><u>TorBox Key :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>API Key :</b> <i>" + val + "</i>\n" +
-		"┠ <b>Used For :</b> <i>" + tbUsedFor() + "</i>\n" +
+		"<b>┊</b> <b>Used For :</b> <i>" + tbUsedFor() + "</i>\n" +
 		"<b>╰</b> <b>Description :</b> <i>Your own TorBox account instead of the bot's. The bot's timeout and task limits still apply.</i></blockquote>"
 	if note != "" {
 		text += "\n\n" + note
@@ -2312,9 +2312,9 @@ func (m *SettingsModule) buildExtraMenu(u *types.UserSettings, key, note string)
 		}
 		sort.Strings(names)
 		for _, n := range names {
-			lines = append(lines, fmt.Sprintf("┠ <code>%s</code>: <code>%s</code>", telegram.EscapeHTML(n), telegram.EscapeHTML(u.FFmpegCommands[n])))
+			lines = append(lines, fmt.Sprintf("<b>┊</b> <code>%s</code>: <code>%s</code>", telegram.EscapeHTML(n), telegram.EscapeHTML(u.FFmpegCommands[n])))
 		}
-		list := "┠ <i>None</i>"
+		list := "<b>┊</b> <i>None</i>"
 		if len(lines) > 0 {
 			list = strings.Join(lines, "\n")
 		}
@@ -2456,8 +2456,8 @@ func (m *SettingsModule) buildRcloneMenu(u *types.UserSettings, note string) (st
 	}
 	text := "㊂ <b><u>RClone Settings :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>Status :</b> <i>" + rcStatus(u, cfg) + "</i>\n" +
-		"┠ <b>Your rclone.conf :</b> <i>" + conf + "</i>\n" +
-		"┠ <b>RClone Path :</b> <code>" + val(u.RclonePath, cfg.RclonePath) + "</code>\n" +
+		"<b>┊</b> <b>Your rclone.conf :</b> <i>" + conf + "</i>\n" +
+		"<b>┊</b> <b>RClone Path :</b> <code>" + val(u.RclonePath, cfg.RclonePath) + "</code>\n" +
 		"<b>╰</b> <b>RClone Flags :</b> <code>" + val(u.RcloneFlags, "") + "</code></blockquote>\n\n" +
 		"<i>With USER token mode your rclone.conf and RClone Path are used. Once: <code>" +
 		telegram.Cmd("mirror") + " link -up mrcc:remote:path</code></i>"
@@ -2517,10 +2517,10 @@ func (m *SettingsModule) buildMirrorHostMenu(u *types.UserSettings) (string, *te
 	stop := map[bool]string{true: "Enabled", false: "Disabled"}[u.StopDupOn(cfg.StopDuplicate)]
 	text := fmt.Sprintf("㊂ <b><u>Mirror Settings : %s</u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>Upload To :</b> <i>%s</i>\n"+
-		"┠ <b>Token Mode :</b> <i>%s</i>\n"+
-		"┠ <b>GDrive :</b> <i>%s</i>\n"+
-		"┠ <b>RClone :</b> <i>%s</i>\n"+
-		"┠ <b>DDL :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>Token Mode :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>GDrive :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>RClone :</b> <i>%s</i>\n"+
+		"<b>┊</b> <b>DDL :</b> <i>%s</i>\n"+
 		"<b>╰</b> <b>Stop Duplicate :</b> <i>%s</i></blockquote>\n\n"+
 		"<i>Token Mode: OWNER uploads with the bot's token.pickle / rclone.conf, USER with yours.</i>",
 		telegram.EscapeHTML(name), up, mode, gdStatus(u, cfg), rcStatus(u, cfg), mirrorHostText(u.MirrorHost), stop)
@@ -2607,7 +2607,7 @@ func (m *SettingsModule) buildRenameMenu(u *types.UserSettings) (string, *telegr
 	}
 	text := "㊂ <b><u>Mirror Rename :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>Mirror Prefix :</b> <code>" + val(u.MPrefix) + "</code>\n" +
-		"┠ <b>Mirror Suffix :</b> <code>" + val(u.MSuffix) + "</code>\n" +
+		"<b>┊</b> <b>Mirror Suffix :</b> <code>" + val(u.MSuffix) + "</code>\n" +
 		"<b>╰</b> <b>Mirror Remname :</b> <code>" + val(u.MRemname) + "</code></blockquote>\n\n" +
 		"<i>The name of your mirrored files (GDrive, RClone, DDL).</i>"
 	btn := telegram.NewButtonMaker()
@@ -2678,9 +2678,9 @@ func (m *SettingsModule) buildGDToolsMenu(u *types.UserSettings, note string) (s
 	mode := map[bool]string{true: "USER", false: "OWNER"}[u.UserTokens]
 	text := "㊂ <b><u>GDrive Settings :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>Status :</b> <i>" + gdStatus(u, cfg) + "</i>\n" +
-		"┠ <b>Gdrive ID :</b> <code>" + telegram.EscapeHTML(gd) + "</code>" + gdNote + "\n" +
-		"┠ <b>Index URL :</b> <code>" + telegram.EscapeHTML(idx) + "</code>" + idxNote + "\n" +
-		"┠ <b>GDrive token.pickle :</b> <i>" + tok + "</i>\n" +
+		"<b>┊</b> <b>Gdrive ID :</b> <code>" + telegram.EscapeHTML(gd) + "</code>" + gdNote + "\n" +
+		"<b>┊</b> <b>Index URL :</b> <code>" + telegram.EscapeHTML(idx) + "</code>" + idxNote + "\n" +
+		"<b>┊</b> <b>GDrive token.pickle :</b> <i>" + tok + "</i>\n" +
 		"<b>╰</b> <b>Token Mode :</b> <i>" + mode + "</i></blockquote>\n\n" +
 		"<i>USER mode (Mirror Settings) uploads with your token.pickle to your GDrive ID. Or once: <code>" +
 		telegram.Cmd("mirror") + " link -up mtp:folder_id</code></i>"

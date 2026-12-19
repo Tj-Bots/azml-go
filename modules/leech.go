@@ -330,8 +330,8 @@ func (m *LeechModule) sendDownloadError(ctx context.Context, peer tg.InputPeerCl
 	elapsed := ext.TimeSinceFormatted(startTime)
 	errMsg := fmt.Sprintf("<i><b>"+header+"</b></i>\n\n"+ // an empty line before the quote, like the Python bot
 		"<blockquote><b>╭</b> <b>Task for:</b> %s\n"+
-		"┠ <b>Due To:</b> %s\n"+
-		"┠ <b>Mode:</b> %s\n"+
+		"<b>┊</b> <b>Due To:</b> %s\n"+
+		"<b>┊</b> <b>Mode:</b> %s\n"+
 		"<b>╰</b> <b>Elapsed:</b> %s</blockquote>",
 		tag, telegram.EscapeHTML(errStr), mode, elapsed)
 
@@ -2258,23 +2258,23 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	}
 	sb.WriteString(fmt.Sprintf("\u200e<code>%s</code>\n\n", telegram.EscapeHTML(mainName)))
 	sb.WriteString(fmt.Sprintf("%s<b>╭</b> <b>Size: </b>%s\n", qOpen, ext.GetReadableFileSize(totalSize)))
-	sb.WriteString(fmt.Sprintf("┠ <b>Elapsed: </b>%s\n", ext.GetReadableTime(int64(overallElapsed.Seconds()))))
-	sb.WriteString(fmt.Sprintf("┠ <b>Mode: </b>%s\n", pythonMode(modeStr, opt)))
+	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Elapsed: </b>%s\n", ext.GetReadableTime(int64(overallElapsed.Seconds()))))
+	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Mode: </b>%s\n", pythonMode(modeStr, opt)))
 	if opt.IsMirror {
 		typ := "Folder"
 		if len(uploadedNames) == 1 {
 			typ = mimeOfName(uploadedNames[0])
 		} else {
-			sb.WriteString(fmt.Sprintf("┠ <b>Type: </b>%s\n", typ))
-			sb.WriteString(fmt.Sprintf("┠ <b>Files: </b>%d\n", len(uploadedNames)))
+			sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Type: </b>%s\n", typ))
+			sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Files: </b>%d\n", len(uploadedNames)))
 			typ = ""
 		}
 		if typ != "" {
-			sb.WriteString(fmt.Sprintf("┠ <b>Type: </b>%s\n", typ))
+			sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Type: </b>%s\n", typ))
 		}
 		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s%s\n\n", userTag, qClose)) // the empty line after the tree, like leech
 	} else {
-		sb.WriteString(fmt.Sprintf("┠ <b>Total Files: </b>%d\n", len(uploadedNames)))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Total Files: </b>%d\n", len(uploadedNames)))
 		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>By: </b>%s%s\n\n", userTag, qClose))
 	}
 	_, _ = avgDLSpeed, avgULSpeed
@@ -3166,7 +3166,7 @@ func (m *LeechModule) sendLogStart(ctx context.Context, msg *types.MessageContex
 	} else if ext.IsURL(source) || strings.HasPrefix(source, "https://t.me/") {
 		src = fmt.Sprintf("<a href=\"%s\">Click Here</a>", telegram.EscapeHTML(source))
 	}
-	text := fmt.Sprintf("➲ <b><u>Leech Started </u></b>🏁\n┃\n┠ <b>User :</b> %s ( #ID%d )\n<b>╰</b> <b>Source :</b> %s", mention, msg.UserID, src)
+	text := fmt.Sprintf("➲ <b><u>Leech Started </u></b>🏁\n┃\n<b>┊</b> <b>User :</b> %s ( #ID%d )\n<b>╰</b> <b>Source :</b> %s", mention, msg.UserID, src)
 	id, err := m.sender.SendMessage(ctx, logPeer, text, 0, nil)
 	if err != nil {
 		log.Printf("[LEECH] log start message failed: %v", err)
@@ -3212,7 +3212,7 @@ func (m *LeechModule) sendLinksLog(ctx context.Context, msg *types.MessageContex
 	if source != "" {
 		src = "<code>" + telegram.EscapeHTML(source) + "</code>"
 	}
-	text := fmt.Sprintf("<b><i>Task Started</i></b>\n<blockquote>┠ <b>Mode:</b> %s\n<b>╰</b> <b>By:</b> %s\n\n➲ <b>Source:</b>\n<b>╰</b> <b>Added On:</b> %s</blockquote>\n------------------------------------------\n%s\n------------------------------------------",
+	text := fmt.Sprintf("<b><i>Task Started</i></b>\n<blockquote><b>┊</b> <b>Mode:</b> %s\n<b>╰</b> <b>By:</b> %s\n\n➲ <b>Source:</b>\n<b>╰</b> <b>Added On:</b> %s</blockquote>\n------------------------------------------\n%s\n------------------------------------------",
 		mode, userTagOf(msg), time.Now().In(loc).Format("02/01/06, 03:04:05 PM"), src)
 	if _, err := m.sender.SendMessage(ctx, lp, text, 0, nil); err != nil {
 		log.Printf("[LINKS_LOG] %v", err)

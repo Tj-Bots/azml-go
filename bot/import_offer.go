@@ -70,7 +70,7 @@ func (b *BotApp) offerImport(ctx context.Context, peer tg.InputPeerClass, fileMs
 	}
 	text := fmt.Sprintf("㊂ <b><u>Import %s :</u></b>\n\n<blockquote><b>╭</b> <b>Settings :</b> %d\n", what, len(f.Settings))
 	if f.Exported != "" {
-		text += "┠ <b>Exported :</b> " + telegram.EscapeHTML(f.Exported) + "\n"
+		text += "<b>┊</b> <b>Exported :</b> " + telegram.EscapeHTML(f.Exported) + "\n"
 	}
 	text += "<b>╰</b> <b>Into :</b> " + where + " of this bot</blockquote>\n\n<i>Import this backup?</i>"
 	btn := telegram.NewButtonMaker()

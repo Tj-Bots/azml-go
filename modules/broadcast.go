@@ -233,10 +233,10 @@ func (m *BroadcastModule) run(peer tg.InputPeerClass, msg *types.MessageContext,
 
 	res := fmt.Sprintf("⌬ <b><i>Broadcast Stats :</i></b>\n"+
 		"<blockquote><b>╭</b> <b>Total Users:</b> <code>%d</code>\n"+
-		"┠ <b>Success:</b> <code>%d</code>\n"+
-		"┠ <b>Blocked Users:</b> <code>%d</code>\n"+
-		"┠ <b>Deleted Accounts:</b> <code>%d</code>\n"+
-		"┠ <b>Unsuccess Attempt:</b> <code>%d</code>\n"+
+		"<b>┊</b> <b>Success:</b> <code>%d</code>\n"+
+		"<b>┊</b> <b>Blocked Users:</b> <code>%d</code>\n"+
+		"<b>┊</b> <b>Deleted Accounts:</b> <code>%d</code>\n"+
+		"<b>┊</b> <b>Unsuccess Attempt:</b> <code>%d</code>\n"+
 		"<b>╰</b> <b>Time Taken:</b> <code>%s</code></blockquote>\n\n"+
 		"<b>Broadcast ID:</b> <code>%s</code>",
 		len(targets), success, blocked, deleted, failed, ext.GetReadableTime(int64(time.Since(start).Seconds())), id)
@@ -310,7 +310,7 @@ func (m *BroadcastModule) editOrDelete(peer tg.InputPeerClass, msg *types.Messag
 	}
 	res := fmt.Sprintf("⌬ <b><i>%s :</i></b>\n"+
 		"<blockquote><b>╭</b> <b>Total Users:</b> <code>%d</code>\n"+
-		"┠ <b>Success:</b> <code>%d</code>\n"+
+		"<b>┊</b> <b>Success:</b> <code>%d</code>\n"+
 		"<b>╰</b> <b>Unsuccess Attempt:</b> <code>%d</code></blockquote>\n\n"+
 		"<b>Broadcast ID:</b> <code>%s</code>", title, len(list), ok, fail, id)
 	_ = m.sender.EditMessage(ctx, peer, statID, res, telegram.CloseMarkup(msg.UserID))

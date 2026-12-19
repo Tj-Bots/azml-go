@@ -122,7 +122,7 @@ func (m *LeechModule) HandlePoster(ctx context.Context, peer tg.InputPeerClass, 
 	if query == "" {
 		c := telegram.Cmd("p")
 		fail("㊂ <b><u>Poster Search :</u></b>\n\n<blockquote><b>╭</b> <code>" + c + " Oppenheimer 2023</code>\n" +
-			"┠ or reply to a video / file with <code>" + c + "</code>\n" +
+			"<b>┊</b> or reply to a video / file with <code>" + c + "</code>\n" +
 			"<b>╰</b> browse posters & backdrops by language or get the original</blockquote>")
 		return
 	}
@@ -205,7 +205,7 @@ func posterResultsView(sid string, s *posterSession) (string, *telegram.ButtonMa
 	}
 	text := fmt.Sprintf("㊂ <b><u>Poster Search :</u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>Query :</b> <code>%s</code>\n"+
-		"┠ <b>Results :</b> <code>%d</code>\n"+
+		"<b>┊</b> <b>Results :</b> <code>%d</code>\n"+
 		"<b>╰</b> <b>Page :</b> <code>%d/%d</code></blockquote>\n\n"+
 		"<blockquote>➲ Press a title to browse its posters & backdrops</blockquote>",
 		telegram.EscapeHTML(posterShort(s.query, 80)), len(s.titles), s.page+1, pages)

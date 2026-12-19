@@ -317,7 +317,7 @@ func (st *vtState) menu() (string, *telegram.ButtonMaker) {
 	b.Row()
 	lines := "<b>╭</b> <b>Selected:</b> None"
 	if len(chosen) > 0 {
-		lines = "<b>╭</b> <b>Selected:</b>\n┠ " + strings.Join(chosen, "\n┠ ")
+		lines = "<b>╭</b> <b>Selected:</b>\n<b>┊</b> " + strings.Join(chosen, "\n<b>┊</b> ")
 	}
 	left := int((vtTimeout - time.Since(st.start)).Seconds())
 	if left < 0 {

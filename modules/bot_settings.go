@@ -392,9 +392,9 @@ func (m *BotSettingsModule) buildSessionMenu() (string, *telegram.ButtonMaker) {
 
 	text := fmt.Sprintf("㊂ <b><u>%s :</u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>Status:</b> %s\n"+
-		"┠ <b>Max Split Size:</b> <code>%s</code>\n"+
-		"┠ <b>Dump Channel:</b> %s\n"+
-		"┠ <b>Session String:</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Max Split Size:</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Dump Channel:</b> %s\n"+
+		"<b>┊</b> <b>Session String:</b> <code>%s</code>\n"+
 		"<b>╰</b> <b>Upload Flow:</b> <code>User String ➔ Dump Channel ➔ User DM</code></blockquote>\n\n"+
 		"<i>Supported session string formats: Pyrogram (v1, v2), Pyrofork, Telethon, gotd</i>\n\n"+
 		"<i>Click <b>Set Session String</b> to save/update your user session for 4GB uploads:</i>",
@@ -570,7 +570,7 @@ func (m *BotSettingsModule) HandleSessionValue(ctx context.Context, peer tg.Inpu
 				return
 			}
 
-			successMsg := fmt.Sprintf("\n\n✓ <b>User Session connected!</b>\n<blockquote><b>╭</b> <b>User:</b> @%s (ID: %d)\n┠ <b>Premium:</b> %v\n┠ <b>Max Split:</b> %s\n<b>╰</b> <b>Upload Flow:</b> <code>User String ➔ Dump Channel ➔ User DM</code></blockquote>",
+			successMsg := fmt.Sprintf("\n\n✓ <b>User Session connected!</b>\n<blockquote><b>╭</b> <b>User:</b> @%s (ID: %d)\n<b>┊</b> <b>Premium:</b> %v\n<b>┊</b> <b>Max Split:</b> %s\n<b>╰</b> <b>Upload Flow:</b> <code>User String ➔ Dump Channel ➔ User DM</code></blockquote>",
 				uname, uid, isPrem, ext.GetReadableFileSize(config.GetMaxSplitSize()))
 
 			if page == -2 {
@@ -671,10 +671,10 @@ func (m *BotSettingsModule) HandleSessionCancelled(ctx context.Context, peer tg.
 func (m *BotSettingsModule) buildAriaMenu() (string, *telegram.ButtonMaker) {
 	text := "㊂ <b><u>Aria2c Settings :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>max-connection-per-server:</b> <code>16</code> (Max)\n" +
-		"┠ <b>split:</b> <code>16</code> (Max)\n" +
-		"┠ <b>min-split-size:</b> <code>1M</code>\n" +
-		"┠ <b>bt-max-peers:</b> <code>128</code>\n" +
-		"┠ <b>disk-cache:</b> <code>64M</code>\n" +
+		"<b>┊</b> <b>split:</b> <code>16</code> (Max)\n" +
+		"<b>┊</b> <b>min-split-size:</b> <code>1M</code>\n" +
+		"<b>┊</b> <b>bt-max-peers:</b> <code>128</code>\n" +
+		"<b>┊</b> <b>disk-cache:</b> <code>64M</code>\n" +
 		"<b>╰</b> <b>allow-overwrite:</b> <code>true</code></blockquote>\n\n" +
 		"<i>Optimized for peak network throughput on free tier VPS servers.</i>"
 
@@ -738,7 +738,7 @@ func (m *BotSettingsModule) buildPrivateMenu() (string, *telegram.ButtonMaker) {
 				btn.IButton("🗑 "+f[0], "botset pfdel "+f[0])
 			}
 		}
-		pre := "┠"
+		pre := "<b>┊</b>"
 		if i == 0 {
 			pre = "<b>╭</b>"
 		} else if i == len(privateFileList)-1 {
@@ -1101,8 +1101,8 @@ func (m *BotSettingsModule) buildShortenerMenu() (string, *telegram.ButtonMaker)
 	var sb strings.Builder
 	sb.WriteString(fmt.Sprintf("㊂ <b><u>%s :</u></b>\n\n"+
 		"<blockquote><b>╭</b> <b>Shortener Access :</b> <code>%s</code>\n"+
-		"┠ <b>Token Validity :</b> <code>%s</code>\n"+
-		"┠ <b>Default Domain :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Token Validity :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Default Domain :</b> <code>%s</code>\n"+
 		"<b>╰</b> <b>Default API Key :</b> <code>%s</code></blockquote>\n\n",
 		"Shortener Settings", stEmoji, valStr, shDomain, shAPI))
 

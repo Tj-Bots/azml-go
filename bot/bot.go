@@ -1360,8 +1360,8 @@ func (b *BotApp) sendStartupNotification(ctx context.Context) {
 			if chatID != 0 && msgID != 0 {
 				restartSuccessText := fmt.Sprintf("⌬ <b><i>Restarted Successfully!</i></b>\n"+
 					"<blockquote><b>╭</b> <b>Date:</b> %s\n"+
-					"┠ <b>Time:</b> %s\n"+
-					"┠ <b>TimeZone:</b> %s\n"+
+					"<b>┊</b> <b>Time:</b> %s\n"+
+					"<b>┊</b> <b>TimeZone:</b> %s\n"+
 					"<b>╰</b> <b>Version:</b> %s</blockquote>", dateStr, timeStr, timz, ext.BotVersion())
 
 				peer := b.getPeerForChatID(chatID)
@@ -1377,8 +1377,8 @@ func (b *BotApp) sendStartupNotification(ctx context.Context) {
 	// 2. Otherwise send Bot Started Successfully notification to Authorized Chats (GC) or Owner via MTProto
 	startMsg := fmt.Sprintf("⌬ <b><i>Bot Started Successfully!</i></b>\n"+
 		"<blockquote><b>╭</b> <b>Date:</b> %s\n"+
-		"┠ <b>Time:</b> %s\n"+
-		"┠ <b>TimeZone:</b> %s\n"+
+		"<b>┊</b> <b>Time:</b> %s\n"+
+		"<b>┊</b> <b>TimeZone:</b> %s\n"+
 		"<b>╰</b> <b>Version:</b> %s</blockquote>", dateStr, timeStr, timz, ext.BotVersion())
 
 	sendNotification := func(targetID int64) {
@@ -2370,8 +2370,8 @@ func (b *BotApp) notifyIncompleteTasks(ctx context.Context, restartChat int64) {
 		}
 		sb.WriteString(fmt.Sprintf("⌬ <b><i>%s</i></b>\n"+
 			"<blockquote><b>╭</b> <b>Date:</b> %s\n"+
-			"┠ <b>Time:</b> %s\n"+
-			"┠ <b>TimeZone:</b> %s\n"+
+			"<b>┊</b> <b>Time:</b> %s\n"+
+			"<b>┊</b> <b>TimeZone:</b> %s\n"+
 			"<b>╰</b> <b>Version:</b> %s</blockquote>", head, dateStr, timeStr, timz, ext.BotVersion()))
 		var order []int64
 		byUser := map[int64][]ext.RunningTask{}

@@ -571,7 +571,7 @@ func (m *SearchModule) runSearch(peer tg.InputPeerClass, waitID int, uid int64, 
 	}
 	text := "㊂ <b><u>" + title + " :</u></b>\n\n" +
 		"<blockquote><b>╭</b> <b>Query :</b> <code>" + telegram.EscapeHTML(q) + "</code>\n" +
-		fmt.Sprintf("┠ <b>Results :</b> %d\n", len(res)) +
+		fmt.Sprintf("<b>┊</b> <b>Results :</b> %d\n", len(res)) +
 		"<b>╰</b> <b>Sources :</b> " + strings.Join(src, " | ") + "</blockquote>"
 	btn := telegram.NewButtonMaker()
 	btn.UButtonStyled("🔍 View Results", link, "primary")

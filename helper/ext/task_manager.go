@@ -188,8 +188,8 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		noTaskMsg := fmt.Sprintf("<i>%s</i>\n\n"+
 			"⌬ <b><i>%s</i></b>\n"+
 			"<blockquote><b>╭</b> <b>Active Tasks:</b> 0\n"+
-			"┠ <b>Ram:</b> %.1f%% | <b>Cpu:</b> %.1f%%\n"+
-			"┠ <b>Uptime:</b> %s\n"+
+			"<b>┊</b> <b>Ram:</b> %.1f%% | <b>Cpu:</b> %.1f%%\n"+
+			"<b>┊</b> <b>Uptime:</b> %s\n"+
 			"<b>╰</b> <b>Free:</b> %s</blockquote>",
 			telegram.ToSmallCaps("No Active Tasks Running!"),
 			"Bot Stats",
@@ -273,7 +273,7 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 			qOpen, qClose = "", ""
 		}
 		sb.WriteString(fmt.Sprintf("%s<b>╭</b> <b>Name:</b> <code>%s</code>\n", qOpen, telegram.EscapeHTML(SanitizeFilename(t.Name()))))
-		sb.WriteString(fmt.Sprintf("┠ [%s] <i>%.1f%%</i>\n", bar, pct))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> [%s] <i>%.1f%%</i>\n", bar, pct))
 		statusText := string(t.Status())
 		if t.Status() == types.StatusProcessing {
 			statusText = engine // the step itself: Screenshots, Thumbnail, MediaInfo...
@@ -290,18 +290,18 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 				}
 			}
 		}
-		sb.WriteString(fmt.Sprintf("┠ <b>Status:</b> <i>%s</i>\n", statusHTML))
-		sb.WriteString(fmt.Sprintf("┠ <b>Processed:</b> %s of %s\n", GetReadableFileSize(t.DownloadedBytes()), GetReadableFileSize(t.Size())))
-		sb.WriteString(fmt.Sprintf("┠ <b>Speed:</b> %s/s\n", GetReadableFileSize(int64(t.Speed()))))
-		sb.WriteString(fmt.Sprintf("┠ <b>ETA:</b> %s | <b>Elapsed:</b> %s\n", telegram.EscapeHTML(t.ETA()), telegram.EscapeHTML(elapsed)))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Status:</b> <i>%s</i>\n", statusHTML))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Processed:</b> %s of %s\n", GetReadableFileSize(t.DownloadedBytes()), GetReadableFileSize(t.Size())))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Speed:</b> %s/s\n", GetReadableFileSize(int64(t.Speed()))))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>ETA:</b> %s | <b>Elapsed:</b> %s\n", telegram.EscapeHTML(t.ETA()), telegram.EscapeHTML(elapsed)))
 		if ut, ok := t.(interface{ Peers() (int, int, bool) }); ok {
 			if se, le, isT := ut.Peers(); isT && t.Status() == types.StatusDownloading {
-				sb.WriteString(fmt.Sprintf("┠ <b>Seeders:</b> %d | <b>Leechers:</b> %d\n", se, le))
+				sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Seeders:</b> %d | <b>Leechers:</b> %d\n", se, le))
 			}
 		}
-		sb.WriteString(fmt.Sprintf("┠ <b>Engine:</b> %s\n", telegram.EscapeHTML(engine)))
-		sb.WriteString(fmt.Sprintf("┠ <b>Mode:</b> %s\n", telegram.EscapeHTML(inMode))) // like the Python bot: #Leech | #Aria2
-		sb.WriteString(fmt.Sprintf("┠ <b>User:</b> <code>%s</code>\n", telegram.EscapeHTML(user)))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Engine:</b> %s\n", telegram.EscapeHTML(engine)))
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Mode:</b> %s\n", telegram.EscapeHTML(inMode))) // like the Python bot: #Leech | #Aria2
+		sb.WriteString(fmt.Sprintf("<b>┊</b> <b>User:</b> <code>%s</code>\n", telegram.EscapeHTML(user)))
 		sb.WriteString(fmt.Sprintf("<b>╰</b> <b>Cancel:</b> /c%s_%s%s\n\n", telegram.EscapeHTML(telegram.Suffix()), telegram.EscapeHTML(t.GID()), qClose))
 	}
 
@@ -310,9 +310,9 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 
 	sb.WriteString("⌬ <b><i>Bot Stats</i></b>\n")
 	sb.WriteString(fmt.Sprintf("<blockquote><b>╭</b> <b>Active Tasks:</b> %d\n", totalTasks))
-	sb.WriteString(fmt.Sprintf("┠ <b>Ram:</b> %.1f%% | <b>Cpu:</b> %.1f%%\n", mem.OSPercent, GetCPUPercent()))
-	sb.WriteString(fmt.Sprintf("┠ <b>Uptime:</b> %s\n", uptime))
-	sb.WriteString(fmt.Sprintf("┠ <b>Free:</b> %s\n", diskFreeText()))
+	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Ram:</b> %.1f%% | <b>Cpu:</b> %.1f%%\n", mem.OSPercent, GetCPUPercent()))
+	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Uptime:</b> %s\n", uptime))
+	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Free:</b> %s\n", diskFreeText()))
 	sb.WriteString(fmt.Sprintf("<b>╰</b> <b>DL:</b> %s/s | <b>Ul:</b> %s/s</blockquote>", GetReadableFileSize(int64(totalDL)), GetReadableFileSize(int64(totalUL))))
 
 	btn := telegram.NewButtonMaker()

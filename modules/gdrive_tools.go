@@ -100,12 +100,12 @@ func (m *GDriveToolsModule) HandleCount(ctx context.Context, peer tg.InputPeerCl
 		}
 		text := "㊂ <b><u>GDrive Count :</u></b>\n\n" +
 			"<blockquote><b>╭</b> <b>Name :</b> <code>" + telegram.EscapeHTML(info.Name) + "</code>\n" +
-			"┠ <b>Size :</b> " + ext.GetReadableFileSize(size) + "\n" +
-			"┠ <b>Type :</b> " + telegram.EscapeHTML(kind) + "\n"
+			"<b>┊</b> <b>Size :</b> " + ext.GetReadableFileSize(size) + "\n" +
+			"<b>┊</b> <b>Type :</b> " + telegram.EscapeHTML(kind) + "\n"
 		if info.IsDir {
-			text += fmt.Sprintf("┠ <b>SubFolders :</b> %d\n", folders)
+			text += fmt.Sprintf("<b>┊</b> <b>SubFolders :</b> %d\n", folders)
 		}
-		text += fmt.Sprintf("┠ <b>Files :</b> %d\n", files) +
+		text += fmt.Sprintf("<b>┊</b> <b>Files :</b> %d\n", files) +
 			"<b>╰</b> <b>cc :</b> " + userTag(msg) + "</blockquote>"
 		_ = m.sender.EditMessage(bg, peer, waitID, text, telegram.CloseMarkup(msg.UserID))
 	}()
@@ -196,7 +196,7 @@ func (m *GDriveToolsModule) HandleListCallback(ctx context.Context, peer tg.Inpu
 		what := map[string]string{"f": "Files", "d": "Folders", "b": "Both"}[kind]
 		text := "㊂ <b><u>GDrive Search :</u></b>\n\n" +
 			"<blockquote><b>╭</b> <b>Query :</b> <code>" + telegram.EscapeHTML(q) + "</code>\n" +
-			"┠ <b>Type :</b> " + what + "\n" +
+			"<b>┊</b> <b>Type :</b> " + what + "\n" +
 			fmt.Sprintf("<b>╰</b> <b>Results :</b> %d</blockquote>", len(res))
 		btn := telegram.NewButtonMaker()
 		btn.UButtonStyled("🔍 View Results", link, "primary")

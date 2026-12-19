@@ -90,7 +90,7 @@ func helpPage(page string) string {
 		return "⌬ <b><i>Bᴀsɪᴄ Cᴏᴍᴍᴀɴᴅs!</i></b>\n\n<blockquote>" +
 			"<b>Use Leech commands for upload to Telegram:</b>\n" +
 			"<b>╭</b> " + c("leech", "l") + ": " + leechSources() + " to Telegram.\n" +
-			"┠ " + c("zipleech", "zl") + ": Zip the files before the upload.\n" +
+			"<b>┊</b> " + c("zipleech", "zl") + ": Zip the files before the upload.\n" +
 			"<b>╰</b> " + c("unzipleech", "uzl") + ": Extract zip / rar / 7z before the upload.\n\n" +
 			"<b>Use Mirror commands to upload to the cloud:</b>\n" +
 			"<b>╰</b> " + c("mirror", "m") + ": Google Drive (<code>-up gd</code>), RClone (<code>-up rc</code>) or the DDL servers (GoFile, PixelDrain ...).\n\n" +
@@ -99,19 +99,19 @@ func helpPage(page string) string {
 			"<b>╰</b> " + c("ytdlzip", "yz") + ": The same, zipped.\n\n" +
 			"<b>Cancel Tasks:</b>\n" +
 			"<b>╭</b> " + c("cancel", "c") + ": Cancel a task by its gid or reply.\n" +
-			"┠ " + c("forcestart", "fs") + ": Start a queued task now, by its gid or reply.\n" +
+			"<b>┊</b> " + c("forcestart", "fs") + ": Start a queued task now, by its gid or reply.\n" +
 			"<b>╰</b> " + c("cancelall", "ca") + ": Cancel all your tasks.</blockquote>"
 	case "users":
 		return "⌬ <b><i>Usᴇʀs Cᴏᴍᴍᴀɴᴅs!</i></b>\n\n<blockquote>" +
 			"<b>Bot Settings:</b>\n" +
 			"<b>╭</b> " + c("us") + ": Open User Settings (PM also).\n" +
-			"┠ " + c("t") + ": Reply to a photo to set it as your thumbnail.\n" +
-			"┠ " + c("ar") + " [template]: Set / clear your AutoRename template.\n" +
+			"<b>┊</b> " + c("t") + ": Reply to a photo to set it as your thumbnail.\n" +
+			"<b>┊</b> " + c("ar") + " [template]: Set / clear your AutoRename template.\n" +
 			"<b>╰</b> " + c("cover") + ": Reply to a video to set your thumbnail / TMDB poster as its cover.\n\n" +
 			"<b>Bot Stats:</b>\n" +
 			"<b>╭</b> " + c("status", "s") + ": All the active tasks. Add <code>me</code> for yours only.\n" +
-			"┠ " + c("history") + ": Your last 10 finished tasks with their links.\n" +
-			"┠ " + c("stats", "st") + ": Server stats.\n" +
+			"<b>┊</b> " + c("history") + ": Your last 10 finished tasks with their links.\n" +
+			"<b>┊</b> " + c("stats", "st") + ": Server stats.\n" +
 			"<b>╰</b> " + c("ping") + ": How long it takes to ping the bot.\n\n" +
 			"<b>Premium:</b>\n" +
 			"<b>╭</b> " + c("premium") + ": Your premium status (PM also).\n" +
@@ -120,13 +120,13 @@ func helpPage(page string) string {
 		return "⌬ <b><i>Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs Cᴏᴍᴍᴀɴᴅs!</i></b>\n\n<blockquote>" +
 			"<b>Extras:</b>\n" +
 			"<b>╭</b> " + c("speedtest", "sp") + ": Check the speed of the server.\n" +
-			"┠ " + c("search", "ts") + " [name]: Choose a site (PirateBay, Nyaa, Lime, Torrents-CSV, Knaben, SolidTorrents, or NZB with TorBox) and get the magnets.\n" +
-			"┠ " + c("count", "cnt") + " [gdrive link]: Size, folders and files of a Google Drive link.\n" +
-			"┠ " + c("list", "gdsearch") + " [name]: Search your Google Drive (Files / Folders / Both).\n" +
+			"<b>┊</b> " + c("search", "ts") + " [name]: Choose a site (PirateBay, Nyaa, Lime, Torrents-CSV, Knaben, SolidTorrents, or NZB with TorBox) and get the magnets.\n" +
+			"<b>┊</b> " + c("count", "cnt") + " [gdrive link]: Size, folders and files of a Google Drive link.\n" +
+			"<b>┊</b> " + c("list", "gdsearch") + " [name]: Search your Google Drive (Files / Folders / Both).\n" +
 			"<b>╰</b> " + c("mediainfo", "mi") + " [url/media]: MediaInfo of a file or a download link.\n\n" +
 			"<b>Movie/TV Shows Search:</b>\n" +
 			"<b>╭</b> " + c("p", "poster") + " [name]: Posters & backdrops of a movie / show (or reply to a file).\n" +
-			"┠ " + c("imdb") + ": Search in IMDB.\n" +
+			"<b>┊</b> " + c("imdb") + ": Search in IMDB.\n" +
 			"<b>╰</b> " + c("anime", "al") + ": Search for anime in AniList.</blockquote>"
 	case "admin":
 		return "⌬ <b><i>Oᴡɴᴇʀ ᴏʀ Sᴜᴅᴏs Cᴏᴍᴍᴀɴᴅs!</i></b>\n\n<blockquote>" +
@@ -135,10 +135,10 @@ func helpPage(page string) string {
 			"<b>╰</b> " + c("users") + ": User stats info.\n\n" +
 			"<b>Authentication:</b>\n" +
 			"<b>╭</b> " + c("authorize", "a") + ": Authorize a chat or a user.\n" +
-			"┠ " + c("unauthorize", "ua") + ": Unauthorize a chat or a user.\n" +
-			"┠ " + c("authlist") + " / " + c("sudolist") + " / " + c("blacklisted") + ": The lists of users.\n" +
-			"┠ " + c("addsudo") + " / " + c("rmsudo") + ": Add / remove a sudo user (Only Owner).\n" +
-			"┠ " + c("addpremium", "ap") + " / " + c("rmpremium", "rp") + ": Add / remove a premium user.\n" +
+			"<b>┊</b> " + c("unauthorize", "ua") + ": Unauthorize a chat or a user.\n" +
+			"<b>┊</b> " + c("authlist") + " / " + c("sudolist") + " / " + c("blacklisted") + ": The lists of users.\n" +
+			"<b>┊</b> " + c("addsudo") + " / " + c("rmsudo") + ": Add / remove a sudo user (Only Owner).\n" +
+			"<b>┊</b> " + c("addpremium", "ap") + " / " + c("rmpremium", "rp") + ": Add / remove a premium user.\n" +
 			"<b>╰</b> " + c("blacklist", "bl") + " / " + c("rmblacklist", "rbl") + ": Blacklist / unblacklist a user.\n\n" +
 			"<b>Bot Stats:</b>\n" +
 			"<b>╰</b> " + c("broadcast", "bc") + " [reply]: Broadcast to the users who started the bot.\n\n" +
@@ -146,9 +146,9 @@ func helpPage(page string) string {
 			"<b>╰</b> /cancelallbot: Cancel all the tasks of all the bots.\n\n" +
 			"<b>Maintenance:</b>\n" +
 			"<b>╭</b> " + c("restart", "r") + ": Restart and update the bot.\n" +
-			"┠ /restartall: Restart and update all the bots.\n" +
-			"┠ /statusall: The status of all the bots.\n" +
-			"┠ " + c("log") + ": The log of the bot.\n" +
+			"<b>┊</b> /restartall: Restart and update all the bots.\n" +
+			"<b>┊</b> /statusall: The status of all the bots.\n" +
+			"<b>┊</b> " + c("log") + ": The log of the bot.\n" +
 			"<b>╰</b> " + c("shell") + ": Run shell commands (Only Owner).</blockquote>"
 	}
 	return ""
@@ -160,10 +160,10 @@ func shortHelpText() string {
 	return "㊂ <b><i>Quick Guide</i></b>\n\n<blockquote>" +
 		"<i>Send a link, a torrent or a Telegram file and the bot sends it back to you in Telegram.</i>\n\n" +
 		"<b>╭</b> " + c("leech") + ": " + leechSources() + " to Telegram.\n" +
-		"┠ " + c("mirror") + ": Upload to Google Drive / RClone / DDL.\n" +
-		"┠ " + c("ytdl") + ": YouTube and other sites, with quality buttons.\n" +
-		"┠ " + c("status") + ": Your active tasks.\n" +
-		"┠ " + c("cancel") + ": Cancel a task.\n" +
+		"<b>┊</b> " + c("mirror") + ": Upload to Google Drive / RClone / DDL.\n" +
+		"<b>┊</b> " + c("ytdl") + ": YouTube and other sites, with quality buttons.\n" +
+		"<b>┊</b> " + c("status") + ": Your active tasks.\n" +
+		"<b>┊</b> " + c("cancel") + ": Cancel a task.\n" +
 		"<b>╰</b> " + c("us") + ": Your settings (thumbnail, rename, upload mode).\n\n" +
 		"<i>Add</i> <code>-z</code> <i>to zip,</i> <code>-n name</code> <i>to rename. Send a command alone to see all its options.</i></blockquote>"
 }

@@ -303,7 +303,7 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 	// Refresh / pages: one press per 2 seconds on a status message, more presses only made
 	// Telegram slow the bot down (flood wait) and then the edits came all at once
 	switch parts[1] {
-	case "ref", "page", "nex", "pre":
+	case "ref", "page", "nex", "pre", "ov", "ovback":
 		// an old status (from before a restart, a second one, or after the tasks ended): the
 		// press removes it and the bot forgets it
 		if chatID == 0 || m.taskMgr.Count() == 0 {
@@ -320,6 +320,18 @@ func (m *StatusModule) HandleCallback(ctx context.Context, peer tg.InputPeerClas
 	}
 
 	switch parts[1] {
+	case "ov": // the overview: shown until the next status refresh, or Back
+		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+		text, btn := m.taskMgr.BuildOverview()
+		_ = m.editStatusID(ctx, peer, msgID, text, btn)
+		return
+
+	case "ovback":
+		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
+		text, btn := m.taskMgr.BuildStatusMessage(m.getChatPage(chatID))
+		_ = m.editStatusID(ctx, peer, msgID, text, btn)
+		return
+
 	case "cancel":
 		if len(parts) >= 3 {
 			gid := parts[2]

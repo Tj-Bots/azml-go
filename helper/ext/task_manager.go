@@ -195,7 +195,7 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 			"Bot Stats",
 			mem.OSPercent, GetCPUPercent(), uptime, diskFreeText())
 		btn := telegram.NewButtonMaker()
-		btn.IButtonStyled("⟳ "+telegram.ToSmallCaps("Refresh"), "status ref 1", "primary")
+		btn.IButtonStyled("♻️", "status ref 1", "primary")
 		btn.Row()
 		return noTaskMsg, btn
 	}
@@ -333,7 +333,9 @@ func (m *TaskManager) BuildStatusMessage(page int) (string, *telegram.ButtonMake
 		btn.IButtonStyled("⫸", fmt.Sprintf("status page %d", nextPage), "primary")
 		btn.Row()
 	} else {
-		btn.IButtonStyled("⟳ "+telegram.ToSmallCaps("Refresh"), fmt.Sprintf("status ref %d", page), "primary")
+		// one page: the overview and the refresh, like the Python bot
+		btn.IButtonStyled("☲", "status ov", "primary")
+		btn.IButtonStyled("♻️", fmt.Sprintf("status ref %d", page), "primary")
 		btn.Row()
 	}
 
@@ -1003,4 +1005,40 @@ func diskFreeText() string {
 		pct = float64(free) / float64(total) * 100
 	}
 	return fmt.Sprintf("%s [%.1f%%]", GetReadableFileSize(int64(free)), pct)
+}
+
+// BuildOverview: the ☲ page of the status (like the Python bot): how many tasks are in every
+// state and the total speeds. It stays until the next status refresh, or Back.
+func (m *TaskManager) BuildOverview() (string, *telegram.ButtonMaker) {
+	count := map[types.TaskStatus]int{}
+	var dl, ul float64
+	for _, t := range m.GetAllTasks() {
+		st := t.Status()
+		count[st]++
+		switch st {
+		case types.StatusDownloading:
+			dl += t.Speed()
+		case types.StatusUploading:
+			ul += t.Speed()
+		}
+	}
+	c := func(s types.TaskStatus) int { return count[s] }
+	text := fmt.Sprintf("㊂ <b><u>Tasks Overview :</u></b>\n\n"+
+		"<blockquote><b>╭</b> <b>Download:</b> %d | <b>Upload:</b> %d\n"+
+		"<b>┊</b> <b>Archive:</b> %d | <b>Extract:</b> %d\n"+
+		"<b>┊</b> <b>Split:</b> %d | <b>FFmpeg:</b> %d\n"+
+		"<b>┊</b> <b>QueueDL:</b> %d | <b>QueueUP:</b> %d\n"+
+		"<b>╰</b> <b>Paused:</b> %d | <b>Processing:</b> %d</blockquote>\n\n"+
+		"<blockquote><b>╭</b> <b>Total Download Speed:</b> %s/s\n"+
+		"<b>╰</b> <b>Total Upload Speed:</b> %s/s</blockquote>",
+		c(types.StatusDownloading), c(types.StatusUploading),
+		c(types.StatusArchiving), c(types.StatusExtracting),
+		c(types.StatusSplitting), c(types.StatusFFmpeg),
+		c(types.StatusQueuedDL), c(types.StatusQueuedUP),
+		c(types.StatusPaused), c(types.StatusProcessing),
+		GetReadableFileSize(int64(dl)), GetReadableFileSize(int64(ul)))
+	btn := telegram.NewButtonMaker()
+	btn.IButtonStyled("Back", "status ovback", "primary")
+	btn.Row()
+	return text, btn
 }

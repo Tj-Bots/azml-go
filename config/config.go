@@ -554,6 +554,10 @@ func UpdateConfigVar(key, val string) error {
 	case "CLEAN_LOG_MSG":
 		GlobalConfig.CleanLogMsg = val == "true" || val == "1"
 	case "STATUS_HEADER":
+		// "none" removes the line (an empty message can't be sent, Reset brings the default back)
+		if v := strings.ToLower(strings.TrimSpace(val)); v == "none" || v == "empty" || v == "off" {
+			val = ""
+		}
 		GlobalConfig.StatusHeader = val
 	case "NEWZNAB_URL":
 		GlobalConfig.NewznabURL = val

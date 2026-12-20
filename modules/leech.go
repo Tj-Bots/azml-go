@@ -2108,6 +2108,8 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 				ThumbPath:      thumbPath,
 				CoverPath:      coverPath,
 				AsDoc:          asDoc,
+				Spoiler:        user != nil && user.Spoiler,
+				CaptionAbove:   user != nil && user.CapAbove,
 				DumpChatID:     dumpID,
 				LogChatID:      cfg.LeechLogID,
 				NoLog:          isExcepChat(msg.ChatID),

@@ -384,7 +384,7 @@ func (m *SettingsModule) settingsChanged(u *types.UserSettings) bool {
 	return u.Prefix != "" || u.Suffix != "" || u.Caption != "" ||
 		u.RemnameAuto != "" || u.RemnameRegex != "" || u.SplitSize != 0 ||
 		u.Autorename || (u.RenameMethod != "" && u.RenameMethod != "auto") ||
-		u.AutoThumbSet || u.EqualSplits || u.MediaGroup ||
+		u.AutoThumbSet || u.EqualSplits || u.MediaGroup || u.Spoiler || u.CapAbove ||
 		u.AsDoc != config.Get().AsDocument || u.CustomThumb != "" ||
 		u.CapFont != "" || u.ExcludedExts != "" || u.MirrorHost != "" ||
 		u.Screenshots != 0 || u.SampleSec != 0 || u.MediaInfoSet || u.MediaStoreSet ||
@@ -551,6 +551,9 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 	btn.Row()
 	toggle("Screenshots", u.Screenshots != 0, fmt.Sprintf("userset %d shots", u.UserID))
 	toggle("Sample Video", u.SampleSec != 0, fmt.Sprintf("userset %d sample", u.UserID))
+	btn.Row()
+	toggle("Spoiler", u.Spoiler, fmt.Sprintf("userset %d spoiler", u.UserID))
+	toggle("Caption Above", u.CapAbove, fmt.Sprintf("userset %d capabove", u.UserID))
 	btn.Row()
 	toggle("Media Store", u.MediaStoreOn(config.Get().MediaStore), fmt.Sprintf("userset %d media_store", u.UserID))
 	if u.RenameMethod == "regex" {
@@ -1087,6 +1090,7 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		u.RenameMethod = "auto"
 		u.AutoThumb, u.AutoThumbSet = false, false
 		u.EqualSplits = false
+		u.Spoiler, u.CapAbove = false, false
 		u.MediaGroup = false
 		u.AsDoc = config.Get().AsDocument
 		u.CapFont = ""
@@ -1191,6 +1195,21 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 			st = "Enabled"
 		}
 		_ = m.sender.AnswerCallback(ctx, queryID, fmt.Sprintf("Auto Thumbnail is now %s", st), false)
+		text, btn := m.buildLeechMenu(u, "")
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+
+	case "spoiler", "capabove":
+		name, on := "Spoiler", &u.Spoiler
+		if action == "capabove" {
+			name, on = "Caption Above", &u.CapAbove
+		}
+		*on = !*on
+		go func(usr *types.UserSettings) { _ = ext.DB.SaveUser(usr) }(u)
+		st := "Disabled"
+		if *on {
+			st = "Enabled"
+		}
+		_ = m.sender.AnswerCallback(ctx, queryID, fmt.Sprintf("%s is now %s", name, st), false)
 		text, btn := m.buildLeechMenu(u, "")
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 

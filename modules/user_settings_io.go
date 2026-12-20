@@ -43,6 +43,8 @@ type userPrefs struct {
 	CapFont        string            `json:"cap_font,omitempty"`
 	SplitSize      int64             `json:"split_size,omitempty"`
 	EqualSplits    bool              `json:"equal_splits,omitempty"`
+	Spoiler        bool              `json:"spoiler,omitempty"`
+	CapAbove       bool              `json:"cap_above,omitempty"`
 	MediaGroup     bool              `json:"media_group,omitempty"`
 	AsDoc          bool              `json:"as_doc"`
 	DumpChatID     int64             `json:"dump_chat_id,omitempty"`
@@ -90,7 +92,7 @@ func prefsOf(u *types.UserSettings) userPrefs {
 	p := userPrefs{
 		Prefix: u.Prefix, Suffix: u.Suffix, RemnameAuto: u.RemnameAuto, RemnameRegex: u.RemnameRegex,
 		RenameMethod: u.RenameMethod, Autorename: u.Autorename, Caption: u.Caption, CapFont: u.CapFont,
-		SplitSize: u.SplitSize, EqualSplits: u.EqualSplits, MediaGroup: u.MediaGroup, AsDoc: u.AsDoc,
+		SplitSize: u.SplitSize, EqualSplits: u.EqualSplits, Spoiler: u.Spoiler, CapAbove: u.CapAbove, MediaGroup: u.MediaGroup, AsDoc: u.AsDoc,
 		DumpChatID: u.DumpChatID, Metadata: u.Metadata, FFmpegCommands: u.FFmpegCommands,
 		AutoThumb: u.AutoThumb, AutoThumbSet: u.AutoThumbSet, BotPM: u.BotPM, MirrorHost: u.MirrorHost,
 		ExcludedExts: u.ExcludedExts, MediaInfo: u.MediaInfo, MediaInfoSet: u.MediaInfoSet,
@@ -117,6 +119,7 @@ func applyPrefs(u *types.UserSettings, p userPrefs) {
 	u.Prefix, u.Suffix, u.RemnameAuto, u.RemnameRegex = p.Prefix, p.Suffix, p.RemnameAuto, p.RemnameRegex
 	u.RenameMethod, u.Autorename, u.Caption, u.CapFont = p.RenameMethod, p.Autorename, p.Caption, p.CapFont
 	u.SplitSize, u.EqualSplits, u.MediaGroup, u.AsDoc = p.SplitSize, p.EqualSplits, p.MediaGroup, p.AsDoc
+	u.Spoiler, u.CapAbove = p.Spoiler, p.CapAbove
 	u.DumpChatID, u.Metadata, u.FFmpegCommands = p.DumpChatID, p.Metadata, p.FFmpegCommands
 	u.AutoLeech, u.AutoLeechSet, u.AutoFlags, u.AutoCapName = p.AutoLeech, p.AutoLeechSet, p.AutoFlags, p.AutoCapName
 	u.WMOn, u.WMSet, u.WMText, u.WMLogo = p.WMOn, p.WMSet, p.WMText, p.WMLogo

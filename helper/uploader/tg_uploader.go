@@ -230,6 +230,8 @@ type UploadOptions struct {
 	ThumbPath      string
 	CoverPath      string
 	AsDoc          bool
+	Spoiler        bool // media is hidden behind a blur until tapped
+	CaptionAbove   bool // the caption is shown above the media
 	DumpChatID     int64
 	LogChatID      int64
 	UserID         int64
@@ -993,6 +995,7 @@ func (u *TelegramUploader) UploadFile(ctx context.Context, peer tg.InputPeerClas
 		MimeType:   mimeType,
 		Attributes: attributes,
 		ForceFile:  opt.AsDoc,
+		Spoiler:    opt.Spoiler && !opt.AsDoc,
 	}
 	if thumbFile != nil {
 		inputMedia.SetThumb(thumbFile)
@@ -1014,6 +1017,7 @@ func (u *TelegramUploader) UploadFile(ctx context.Context, peer tg.InputPeerClas
 		Entities: captionEntities,
 		RandomID: time.Now().UnixNano(),
 	}
+	req.InvertMedia = opt.CaptionAbove
 	if opt.LogReplyTo > 0 && actualDestChatID == effectiveLogChatID {
 		req.ReplyTo = &tg.InputReplyToMessage{ReplyToMsgID: opt.LogReplyTo}
 	}

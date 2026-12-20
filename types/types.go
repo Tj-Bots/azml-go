@@ -48,6 +48,8 @@ type UserSettings struct {
 	CustomThumb    string            `json:"custom_thumb" bson:"custom_thumb"`
 	SplitSize      int64             `json:"split_size" bson:"split_size"`
 	EqualSplits    bool              `json:"equal_splits" bson:"equal_splits"`
+	Spoiler        bool              `json:"spoiler,omitempty" bson:"spoiler,omitempty"`
+	CapAbove       bool              `json:"cap_above,omitempty" bson:"cap_above,omitempty"`
 	MediaGroup     bool              `json:"media_group" bson:"media_group"`
 	AsDoc          bool              `json:"as_doc" bson:"as_doc"`
 	DumpChatID     int64             `json:"dump_chat_id" bson:"dump_chat_id"`

@@ -1012,6 +1012,7 @@ func diskFreeText() string {
 func (m *TaskManager) BuildOverview() (string, *telegram.ButtonMaker) {
 	count := map[types.TaskStatus]int{}
 	var dl, ul float64
+	var sample, convert, vtools, other int // the processing steps, by what they do
 	for _, t := range m.GetAllTasks() {
 		st := t.Status()
 		count[st]++
@@ -1020,6 +1021,18 @@ func (m *TaskManager) BuildOverview() (string, *telegram.ButtonMaker) {
 			dl += t.Speed()
 		case types.StatusUploading:
 			ul += t.Speed()
+		case types.StatusProcessing:
+			step := t.Engine()
+			switch {
+			case strings.HasPrefix(step, "Sample Video"):
+				sample++
+			case strings.HasPrefix(step, "Convert"), strings.HasPrefix(step, "Extract"):
+				convert++
+			case strings.HasPrefix(step, "Video Tools"), strings.HasPrefix(step, "Translating"), strings.HasPrefix(step, "Waiting"):
+				vtools++
+			default:
+				other++
+			}
 		}
 	}
 	c := func(s types.TaskStatus) int { return count[s] }
@@ -1028,14 +1041,17 @@ func (m *TaskManager) BuildOverview() (string, *telegram.ButtonMaker) {
 		"<b>┊</b> <b>Archive:</b> %d | <b>Extract:</b> %d\n"+
 		"<b>┊</b> <b>Split:</b> %d | <b>FFmpeg:</b> %d\n"+
 		"<b>┊</b> <b>QueueDL:</b> %d | <b>QueueUP:</b> %d\n"+
-		"<b>╰</b> <b>Paused:</b> %d | <b>Processing:</b> %d</blockquote>\n\n"+
+		"<b>┊</b> <b>Paused:</b> %d | <b>SamVideo:</b> %d\n"+
+		"<b>┊</b> <b>Convert:</b> %d | <b>Video Tools:</b> %d\n"+
+		"<b>╰</b> <b>Other Steps:</b> %d</blockquote>\n\n"+
 		"<blockquote><b>╭</b> <b>Total Download Speed:</b> %s/s\n"+
 		"<b>╰</b> <b>Total Upload Speed:</b> %s/s</blockquote>",
 		c(types.StatusDownloading), c(types.StatusUploading),
 		c(types.StatusArchiving), c(types.StatusExtracting),
 		c(types.StatusSplitting), c(types.StatusFFmpeg),
 		c(types.StatusQueuedDL), c(types.StatusQueuedUP),
-		c(types.StatusPaused), c(types.StatusProcessing),
+		c(types.StatusPaused), sample,
+		convert, vtools, other,
 		GetReadableFileSize(int64(dl)), GetReadableFileSize(int64(ul)))
 	btn := telegram.NewButtonMaker()
 	btn.IButtonStyled("Back", "status ovback", "primary")

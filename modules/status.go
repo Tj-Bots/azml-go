@@ -731,23 +731,18 @@ var cancelLineRe = regexp.MustCompile(`<b>╰</b> (?:<b>Cancel:</b> )?/c(?:ancel
 
 // richStatus: the plain status with a Cancel button inside every task and a line between tasks.
 func richStatus(text string) string {
-	quoted := false
 	text = cancelLineRe.ReplaceAllStringFunc(text, func(line string) string {
 		sm := cancelLineRe.FindStringSubmatch(line)
 		if sm[2] == "" { // STATUS_QUOTE off: an empty line and a line after every task
 			return "<b>╰</b> " + telegram.RichButton("Cancel Task", "status cancel "+sm[1], "danger") + "\n<hr/>\n"
 		}
-		quoted = true
 		return "<b>╰</b> " + telegram.RichButton("Cancel Task", "status cancel "+sm[1], "danger") + sm[2] + "<hr/>\n"
 	})
-	// a line only between tasks, none after the last one (above Bot Stats); without quotes
-	// an empty line parts the last task from Bot Stats instead
-	if i := strings.LastIndex(text, "<hr/>"); i >= 0 {
-		if quoted {
-			text = text[:i] + text[i+len("<hr/>"):]
-		} else {
-			text = text[:i] + text[i+len("<hr/>"):]
-		}
+	// a line after every task; the one after the last task stands in place of the
+	// "⌬ Bot Stats" title (rich only: the line already parts the stats from the tasks)
+	if strings.Contains(text, "<hr/>") {
+		text = strings.Replace(text, "⌬ <b><i>Bot Stats</i></b>\n", "", 1)
+		text = strings.Replace(text, "⌬ <b><i>Bot Stats</i></b>", "", 1)
 	}
 	// STATUS_HEADER on top: a line between it and the first task
 	if h := strings.TrimSpace(config.Get().StatusHeader); h != "" && strings.HasPrefix(text, h+"\n\n") {

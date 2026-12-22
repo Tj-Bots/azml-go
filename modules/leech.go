@@ -2253,13 +2253,19 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	if msg.Username == "" {
 		userTag = fmt.Sprintf("<a href=\"tg://user?id=%d\">%s</a>", msg.UserID, telegram.EscapeHTML(msg.SenderName))
 	}
-	// the name on top in mono (left to right), an empty line, the tree (in a quote when STATUS_QUOTE is on)
+	// STATUS_QUOTE off: the name on top in mono (left to right), an empty line, the tree
 	qOpen, qClose := "", ""
 	if cfg.StatusQuote {
 		qOpen, qClose = "<blockquote>", "</blockquote>"
 	}
-	sb.WriteString(fmt.Sprintf("\u200e<code>%s</code>\n\n", telegram.EscapeHTML(mainName)))
-	sb.WriteString(fmt.Sprintf("%s<b>╭</b> <b>Size: </b>%s\n", qOpen, ext.GetReadableFileSize(totalSize)))
+	if cfg.StatusQuote {
+		// quotes on: the name is the first line of the tree, like the Python bot
+		sb.WriteString(fmt.Sprintf("%s\u200e<b>╭</b> <b>Name: </b><code>%s</code>\n", qOpen, telegram.EscapeHTML(mainName)))
+		sb.WriteString(fmt.Sprintf("\u200e<b>┊</b> <b>Size: </b>%s\n", ext.GetReadableFileSize(totalSize)))
+	} else {
+		sb.WriteString(fmt.Sprintf("\u200e<code>%s</code>\n\n", telegram.EscapeHTML(mainName)))
+		sb.WriteString(fmt.Sprintf("<b>╭</b> <b>Size: </b>%s\n", ext.GetReadableFileSize(totalSize)))
+	}
 	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Elapsed: </b>%s\n", ext.GetReadableTime(int64(overallElapsed.Seconds()))))
 	sb.WriteString(fmt.Sprintf("<b>┊</b> <b>Mode: </b>%s\n", pythonMode(modeStr, opt)))
 	if opt.IsMirror {

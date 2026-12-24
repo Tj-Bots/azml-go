@@ -2810,9 +2810,17 @@ func userChannelPeer(ctx context.Context, client *tg.Client, chatID int64) (*tg.
 	return nil, fmt.Errorf("the user session is not a member of the dump channel %d", chatID)
 }
 
+// userDLBusy: a user session download is running now
+var userDLBusy atomic.Bool
+
 // userSessionDownload: the bot forwards the file to the dump channel, the user session downloads
 // that copy, then the copy is deleted.
 func (m *LeechModule) userSessionDownload(ctx context.Context, peer tg.InputPeerClass, msgID int, dumpChatID int64, size int64, destPath string, onProgress func(curr, total int64, speed float64, eta string)) error {
+	// one at a time: two downloads on the same account made Telegram close the connections
+	if !userDLBusy.CompareAndSwap(false, true) {
+		return fmt.Errorf("the user session is busy with another download")
+	}
+	defer userDLBusy.Store(false)
 	rawDump := pool.RawChannelID(dumpChatID)
 	botHash := telegram.ResolveChannelAccessHash(ctx, m.rawAPI, dumpChatID)
 	if botHash == 0 {

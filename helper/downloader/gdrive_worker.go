@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -65,24 +64,4 @@ func workerInfo(id string) (*GDriveFile, error) {
 		return nil, err
 	}
 	return &GDriveFile{ID: it.ID, Name: it.Name, Size: it.Size, MimeType: it.Mime, IsDir: it.Type == "folder"}, nil
-}
-
-func workerFolder(folderID, path string, depth int) ([]GDriveFile, error) {
-	it, err := workerAPI(folderID)
-	if err != nil {
-		return nil, err
-	}
-	var out []GDriveFile
-	for _, x := range it.Items {
-		if x.Type == "folder" {
-			out = append(out, GDriveFile{ID: x.ID, Name: x.Name, Path: path, IsDir: true})
-			if depth < 20 {
-				sub, _ := workerFolder(x.ID, filepath.Join(path, x.Name), depth+1)
-				out = append(out, sub...)
-			}
-			continue
-		}
-		out = append(out, GDriveFile{ID: x.ID, Name: x.Name, Size: x.Size, Path: path, Selected: true})
-	}
-	return out, nil
 }

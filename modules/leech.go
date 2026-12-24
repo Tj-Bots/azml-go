@@ -1043,7 +1043,14 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		}
 
 		if info.IsDir {
-			files, fErr := gdrive.GetFolderFiles(fileID, "")
+			uTask.SetName(info.Name)
+			uTask.SetStatus(types.StatusProcessing, "Listing files")
+			files, fErr := gdrive.ListFolder(ctx, fileID, func(n int) {
+				uTask.SetStatus(types.StatusProcessing, fmt.Sprintf("Listing files (%d)", n))
+			})
+			if ctx.Err() != nil {
+				return
+			}
 			if fErr != nil || len(files) == 0 {
 				m.sendDownloadError(ctx, peer, msg, notifyID, "Google Drive Error: No files found in folder", modeStr, taskStartTime)
 				return

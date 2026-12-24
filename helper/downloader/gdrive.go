@@ -337,62 +337,112 @@ func (g *GDriveClient) apiFileInfo(id, token string) (*GDriveFile, error) {
 
 // GetFolderFiles lists all files inside a Google Drive folder recursively
 func (g *GDriveClient) GetFolderFiles(folderID string, currentPath string) ([]GDriveFile, error) {
+	return g.listFolder(context.Background(), folderID, currentPath, nil)
+}
+
+// ListFolder: every file and folder under folderID. The sub-folders of one level are read at
+// the same time (a big tree took many minutes one by one); onFound gets the count so far.
+func (g *GDriveClient) ListFolder(ctx context.Context, folderID string, onFound func(n int)) ([]GDriveFile, error) {
+	return g.listFolder(ctx, folderID, "", onFound)
+}
+
+func (g *GDriveClient) listFolder(ctx context.Context, folderID, rootPath string, onFound func(n int)) ([]GDriveFile, error) {
+	type dir struct{ id, path string }
+	level := []dir{{folderID, rootPath}}
+	var all []GDriveFile
+	for depth := 0; len(level) > 0 && depth <= 20; depth++ {
+		res := make([][]GDriveFile, len(level))
+		errs := make([]error, len(level))
+		sem := make(chan struct{}, 8)
+		var wg sync.WaitGroup
+		for i, d := range level {
+			if ctx.Err() != nil {
+				break
+			}
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(i int, d dir) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				res[i], errs[i] = g.folderLevel(ctx, d.id, d.path)
+			}(i, d)
+		}
+		wg.Wait()
+		if ctx.Err() != nil {
+			return all, ctx.Err()
+		}
+		if depth == 0 && errs[0] != nil {
+			return nil, errs[0]
+		}
+		var next []dir
+		for _, items := range res {
+			for _, it := range items {
+				all = append(all, it)
+				if it.IsDir {
+					next = append(next, dir{it.ID, filepath.Join(it.Path, it.Name)})
+				}
+			}
+		}
+		if onFound != nil {
+			onFound(len(all))
+		}
+		level = next
+	}
+	return all, nil
+}
+
+// folderLevel: the direct children of one folder (token.pickle, or GDRIVE_WORKER for public ids)
+func (g *GDriveClient) folderLevel(ctx context.Context, folderID, currentPath string) ([]GDriveFile, error) {
 	token, err := g.GetAccessToken()
 	if err != nil || isPublicID(folderID) {
-		files, wErr := workerFolder(folderID, currentPath, 0)
-		for _, f := range files {
-			g.markPublic(f.ID)
+		it, wErr := workerAPI(folderID)
+		if wErr != nil {
+			return nil, wErr
 		}
-		return files, wErr
+		var out []GDriveFile
+		for _, x := range it.Items {
+			g.markPublic(x.ID)
+			if x.Type == "folder" {
+				out = append(out, GDriveFile{ID: x.ID, Name: x.Name, Path: currentPath, IsDir: true})
+			} else {
+				out = append(out, GDriveFile{ID: x.ID, Name: x.Name, Size: x.Size, Path: currentPath, Selected: true})
+			}
+		}
+		return out, nil
 	}
 
-	var allFiles []GDriveFile
+	var out []GDriveFile
 	pageToken := ""
 	client := &http.Client{Timeout: 30 * time.Second}
-
 	for {
 		query := fmt.Sprintf("'%s' in parents and trashed = false", folderID)
 		apiURL := fmt.Sprintf("https://www.googleapis.com/drive/v3/files?q=%s&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,size)", url.QueryEscape(query))
 		if pageToken != "" {
-			apiURL += "&pageToken=" + pageToken
+			apiURL += "&pageToken=" + url.QueryEscape(pageToken)
 		}
-
-		req, _ := http.NewRequest("GET", apiURL, nil)
+		req, _ := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
-
 		resp, err := client.Do(req)
 		if err != nil {
-			return allFiles, err
+			return out, err
 		}
-
 		var res struct {
 			NextPageToken string       `json:"nextPageToken"`
 			Files         []GDriveFile `json:"files"`
 		}
 		_ = json.NewDecoder(resp.Body).Decode(&res)
 		resp.Body.Close()
-
 		for _, item := range res.Files {
 			item.Path = currentPath
-			if item.MimeType == "application/vnd.google-apps.folder" {
-				item.IsDir = true
-				allFiles = append(allFiles, item)
-				subFiles, _ := g.GetFolderFiles(item.ID, filepath.Join(currentPath, item.Name))
-				allFiles = append(allFiles, subFiles...)
-			} else {
-				item.IsDir = false
-				item.Selected = true
-				allFiles = append(allFiles, item)
-			}
+			item.IsDir = item.MimeType == "application/vnd.google-apps.folder"
+			item.Selected = !item.IsDir
+			out = append(out, item)
 		}
-
-		pageToken = res.NextPageToken
-		if pageToken == "" {
+		if pageToken = res.NextPageToken; pageToken == "" {
 			break
 		}
 	}
-
-	return allFiles, nil
+	return out, nil
 }
 
 // DownloadFile downloads a Google Drive file using Aria2c (16 connections) or HTTP streaming fallback.

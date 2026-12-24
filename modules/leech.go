@@ -2868,7 +2868,31 @@ func (m *LeechModule) userSessionDownload(ctx context.Context, peer tg.InputPeer
 			return err
 		}
 	}
-	// fastest: a multi-connection pool opened right on the DC that holds the file
+	refresh := func() ([]byte, error) {
+		d, err := fetchDoc()
+		if err != nil {
+			return nil, err
+		}
+		return d.FileReference, nil
+	}
+	// fastest: own connections only for this download, each its own socket (like the uploads)
+	if cfg := config.Get(); cfg != nil && cfg.UserSessionString != "" {
+		if data, _ := telegram.ParseSessionData(ctx, cfg.UserSessionString); data != nil {
+			if own, closeOwn := telegram.StartDownloadPool(ctx, cfg.TelegramAPI, cfg.TelegramHash, data, doc.DCID, 16); len(own) > 0 {
+				log.Printf("[LEECH] User session download on DC%d with %d own connections", doc.DCID, len(own))
+				err := downloader.NewTelegramChunkDownloaderPool(own).DownloadToFile(ctx, doc.AsInputDocumentFileLocation(""), size, destPath, onProgress, refresh)
+				closeOwn()
+				if err == nil {
+					return nil
+				}
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				log.Printf("[LEECH] Own connections download failed (%v), trying the DC pool", err)
+			}
+		}
+	}
+	// then: a multi-connection pool opened right on the DC that holds the file
 	dlTD, where := telegram.ActiveMediaTD(), "media servers"
 	if dlTD == nil {
 		dlTD, where = telegram.ActiveUserTD(), "normal servers"

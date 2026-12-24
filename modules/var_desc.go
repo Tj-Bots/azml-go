@@ -28,6 +28,7 @@ var varDescriptions = map[string]string{
 	"AUTO_DELETE_MESSAGE_DURATION": "Seconds after which the bot deletes its short messages together with the command: /l /m /ytdl usage, task limits, /status without tasks, /cancelall menu, empty /history, yt-dlp errors. 0 = keep them. Int",
 	"DUMP_FOR_ALL":                 "/dump gives a join link of the Dump channel (LEECH_LOG_ID) to everyone, not only to premium users. Default is False. Bool",
 	"UPLOAD_THREADS":               "Parts of a file uploaded to Telegram at once. 0 = auto (user session: 4 on each of its connections, bot: 24). More can be faster, too many brings FloodWait. Max 96. Int",
+	"USER_DOWNLOAD":                "The user session (USER_SESSION_STRING) downloads Telegram files: the bot forwards the file to the leech log / dump channel, the account downloads that copy over its own connections, then the copy is deleted. If it fails the bot downloads by itself. Default is False. Bool",
 	"USER_TRANSMISSION":            "The user session (USER_SESSION_STRING) uploads every file, also under 2GB, over its many connections: faster. The files go to the leech log / dump channel, where the account must be a member. Default is False. Bool",
 	"PM_ACCESS":                    "Let everyone use the bot in private chat, like in authorized groups. Blacklisted users stay blocked. Default is False. Bool",
 	"SET_COMMANDS":                 "Register the bot commands in Telegram's command menu at start. Default is True. Bool",

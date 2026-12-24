@@ -72,6 +72,7 @@ var configVarKeys = []string{
 	"AUTO_DELETE_MESSAGE_DURATION",
 	"PM_ACCESS",
 	"USER_TRANSMISSION",
+	"USER_DOWNLOAD",
 	"UPLOAD_THREADS",
 	"DUMP_FOR_ALL",
 	"SET_COMMANDS",
@@ -172,6 +173,7 @@ var defaultVarValues = map[string]string{
 	"LEECH_SPLIT_SIZE":             "0",
 	"AS_DOCUMENT":                  "false",
 	"USER_TRANSMISSION":            "false",
+	"USER_DOWNLOAD":                "false",
 	"UPLOAD_THREADS":               "0",
 	"AUTO_THUMBNAIL":               "false",
 	"EQUAL_SPLITS":                 "false",
@@ -243,7 +245,7 @@ func isBoolVar(key string) bool {
 	switch key {
 	case "MEDIA_STORE", "INCOMPLETE_TASK_NOTIFIER", "DISABLE_VT", "SAFE_MODE", "PM_ACCESS", "SET_COMMANDS", "FFMPEG_ENCODING":
 		return true
-	case "WEB_PINCODE", "DELETE_LINKS", "RICH_MESSAGES", "CLEAN_LOG_MSG", "DISABLE_TORRENTS", "AS_DOCUMENT", "AUTO_THUMBNAIL", "EQUAL_SPLITS", "MEDIA_GROUP", "SHORTENER_ENABLED",
+	case "WEB_PINCODE", "DELETE_LINKS", "RICH_MESSAGES", "CLEAN_LOG_MSG", "DISABLE_TORRENTS", "AS_DOCUMENT", "AUTO_THUMBNAIL", "EQUAL_SPLITS", "USER_DOWNLOAD", "MEDIA_GROUP", "SHORTENER_ENABLED",
 		"BOT_PM", "TOKEN_IN_PM", "SCREENSHOTS_MODE", "SHOW_MEDIAINFO", "SAVE_MSG", "SOURCE_LINK",
 		"SHOW_EXTRA_CMDS", "DISABLE_FF_MODE", "UPDATE_ON_STARTUP":
 		return true

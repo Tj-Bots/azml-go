@@ -830,8 +830,27 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 						effectiveDumpChatID = cfg.LeechLogID
 					}
 
+					// USER_DOWNLOAD: the bot forwards the file to the dump channel and the (premium) user
+					// session downloads that copy; on any error the usual ways below take over
+					if cfg.UserDownload && m.userRawAPI != nil && effectiveDumpChatID != 0 && srcMsgID > 0 {
+						uTask.SetStatus(types.StatusDownloading, ext.EngineName("telegram")+" (User)")
+						uErr := m.userSessionDownload(ctx, srcPeer, srcMsgID, effectiveDumpChatID, doc.Size, destPath, func(curr, total int64, speed float64, eta string) {
+							uTask.SetProgress(curr, total, speed, eta)
+						})
+						if uErr == nil {
+							downloadedPath = destPath
+							uTask.SetProgress(doc.Size, doc.Size, 0, "-")
+							dlErr = nil
+							dlSuccess = true
+						} else if ctx.Err() == nil {
+							log.Printf("[LEECH] User session download failed (%v), the bot downloads by itself", uErr)
+							_ = os.Remove(destPath)
+							uTask.SetProgress(0, doc.Size, 0, "-")
+						}
+					}
+
 					// Check if Multi-Bot Download is enabled and sessions are active
-					if m.sessPool != nil && m.sessPool.ActiveSessionCount() > 0 && effectiveDumpChatID != 0 {
+					if !dlSuccess && ctx.Err() == nil && m.sessPool != nil && m.sessPool.ActiveSessionCount() > 0 && effectiveDumpChatID != 0 {
 						targetMsgID := srcMsgID
 
 						rawDumpID := pool.RawChannelID(effectiveDumpChatID)

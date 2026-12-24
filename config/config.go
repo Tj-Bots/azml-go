@@ -77,6 +77,7 @@ type Config struct {
 	PmAccess                  bool
 	UploadThreads             int  // parts uploaded at once (0 = auto)
 	UserTransmission          bool // the user session uploads every file (also under 2GB)
+	UserDownload              bool // the user session downloads Telegram files (through the dump channel)
 	DumpForAll                bool // /dump (join the Dump channel) for everyone, not only premium
 	SetCommands               bool
 	WebPincode                bool
@@ -267,6 +268,7 @@ func buildConfig() Config {
 		PmAccess:                  getEnvBool("PM_ACCESS", false),
 		UploadThreads:             getEnvInt("UPLOAD_THREADS", 0),
 		UserTransmission:          getEnvBool("USER_TRANSMISSION", getEnvBool("USER_UPLOAD", false)),
+		UserDownload:              getEnvBool("USER_DOWNLOAD", false),
 		DumpForAll:                getEnvBool("DUMP_FOR_ALL", false),
 		SetCommands:               getEnvBool("SET_COMMANDS", true),
 		WebPincode:                getEnvBool("WEB_PINCODE", true),
@@ -611,6 +613,8 @@ func UpdateConfigVar(key, val string) error {
 		GlobalConfig.UploadThreads, _ = strconv.Atoi(val)
 	case "USER_TRANSMISSION":
 		GlobalConfig.UserTransmission = val == "true" || val == "1"
+	case "USER_DOWNLOAD":
+		GlobalConfig.UserDownload = val == "true" || val == "1"
 	case "PM_ACCESS":
 		GlobalConfig.PmAccess = val == "true" || val == "1"
 	case "DUMP_FOR_ALL":
@@ -832,6 +836,7 @@ func configMapLocked() map[string]string {
 		"PM_ACCESS":                    strconv.FormatBool(GlobalConfig.PmAccess),
 		"UPLOAD_THREADS":               strconv.Itoa(GlobalConfig.UploadThreads),
 		"USER_TRANSMISSION":            strconv.FormatBool(GlobalConfig.UserTransmission),
+		"USER_DOWNLOAD":                strconv.FormatBool(GlobalConfig.UserDownload),
 		"DUMP_FOR_ALL":                 strconv.FormatBool(GlobalConfig.DumpForAll),
 		"SET_COMMANDS":                 strconv.FormatBool(GlobalConfig.SetCommands),
 		"WEB_PINCODE":                  strconv.FormatBool(GlobalConfig.WebPincode),

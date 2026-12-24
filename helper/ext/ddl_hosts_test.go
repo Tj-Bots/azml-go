@@ -19,3 +19,19 @@ func TestIsHostDDL(t *testing.T) {
 		}
 	}
 }
+
+func TestGDFlixR2(t *testing.T) {
+	page := `<!-- <a href="https://fastcdn-dl.pages.dev/?url=https%3A%2F%2Fpub-abc.r2.dev%2Ffile1%3Ftoken%3D1" target="_blank" -->
+<a href="https://pub-abc.r2.dev/file1?token=1" target="_blank" class="btn"><b> CLOUD DOWNLOAD [R2]</b></a>
+<a href="/cloud/1/kYU">FAST CLOUD</a>`
+	if got := gdflixR2(page, "https://new12.gdflix.io/file/kYU"); got != "https://pub-abc.r2.dev/file1?token=1" {
+		t.Fatal(got)
+	}
+	only := `<a href="https://fastcdn-dl.pages.dev/?url=https%3A%2F%2Fpub-abc.r2.dev%2Ffile1%3Ftoken%3D1">x</a>`
+	if got := gdflixR2(only, "https://new12.gdflix.io/file/kYU"); got != "https://pub-abc.r2.dev/file1?token=1" {
+		t.Fatal(got)
+	}
+	if got := gdflixR2(`<a href="/cloud/1/kYU">FAST CLOUD</a>`, "https://new12.gdflix.io/file/kYU"); got != "" {
+		t.Fatal(got)
+	}
+}

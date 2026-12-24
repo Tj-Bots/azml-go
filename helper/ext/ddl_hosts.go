@@ -91,14 +91,37 @@ func redirectTo(link, referer string) string {
 	return loc
 }
 
-// extractGDFlix: FAST CLOUD (supports parts), else the "Instant DL" button (a Google download link)
+// gdflixR2: the "CLOUD DOWNLOAD [R2]" link of a GDFlix page: a pub-*.r2.dev link, or the same
+// link inside a "...pages.dev/?url=" wrapper. "" if the page has none.
+func gdflixR2(page, base string) string {
+	isR2 := func(l string) bool {
+		u, err := url.Parse(l)
+		return err == nil && (u.Scheme == "https" || u.Scheme == "http") && strings.HasSuffix(strings.ToLower(u.Hostname()), ".r2.dev")
+	}
+	wrapped := ""
+	for _, l := range pageLinks(page, base) {
+		if isR2(l) {
+			return l
+		}
+		if in := queryParam(l, "url"); wrapped == "" && isR2(in) {
+			wrapped = in
+		}
+	}
+	return wrapped
+}
+
+// extractGDFlix: the R2 link, else FAST CLOUD (supports parts), else the "Instant DL" button (a Google download link)
 func extractGDFlix(link string) (string, error) {
 	resp, page, err := hostGet(link, "", true)
 	if err != nil {
 		return "", err
 	}
 	base := resp.Request.URL.String()
-	// FAST CLOUD first: a page with a direct link that supports parts (fast with aria2), not on every file
+	// CLOUD DOWNLOAD [R2] first: a direct Cloudflare R2 link on the page itself (supports parts)
+	if d := gdflixR2(page, base); d != "" {
+		return d, nil
+	}
+	// FAST CLOUD: a page with a direct link that supports parts (fast with aria2), not on every file
 	for _, l := range pageLinks(page, base) {
 		if !strings.Contains(l, "/cloud/") {
 			continue
@@ -128,7 +151,7 @@ func extractGDFlix(link string) (string, error) {
 			return loc, nil
 		}
 	}
-	return "", fmt.Errorf("GDFlix: no free download server for this file (Fast Cloud / Instant DL)")
+	return "", fmt.Errorf("GDFlix: no free download server for this file (R2 / Fast Cloud / Instant DL)")
 }
 
 // extractHubCloud: the FSL Server (Cloudflare R2, fast, supports parts), else the Google server

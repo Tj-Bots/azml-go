@@ -463,6 +463,11 @@ func (d *TelegramChunkDownloader) getPartWithRetry(
 			return nil, fmt.Errorf("part %d/%d failed after %d transient attempts: %w", partIndex+1, totalParts, maxTransientRetries, err)
 		}
 
+		// the connection of this part may be closed: the retry goes over another one
+		if len(d.clients) > 1 {
+			client = d.clients[rand.Intn(len(d.clients))]
+		}
+
 		backoff := time.Duration(transientAttempts) * 500 * time.Millisecond
 		if backoff > 5*time.Second {
 			backoff = 5 * time.Second

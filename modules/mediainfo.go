@@ -360,6 +360,19 @@ func createTelegraphPage(title, content string) (string, error) {
 	}
 	form.Set("content", content)
 	raw, api, err := telegraphCall("createPage", form)
+	if err != nil && strings.Contains(err.Error(), "FLOOD_WAIT") {
+		// the limit is per account: a new account right away instead of waiting
+		telegraphMu.Lock()
+		if telegraphToken == token {
+			telegraphToken = ""
+		}
+		telegraphMu.Unlock()
+		if fresh, tErr := getTelegraphToken(); tErr == nil && fresh != token {
+			log.Printf("[Telegraph] %v: switched to a new account", err)
+			form.Set("access_token", fresh)
+			raw, api, err = telegraphCall("createPage", form)
+		}
+	}
 	if err != nil {
 		return "", err
 	}

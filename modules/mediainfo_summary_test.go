@@ -35,15 +35,23 @@ Text #1
 Format                                   : UTF-8
 Language                                 : English
 `
-	var got []string
-	for _, r := range mediaSummary(out) {
-		got = append(got, r[0]+"="+r[1])
+	msg := mediaInfoMessage("a.mkv", 5<<20, out)
+	for _, w := range []string{
+		"<b>Name :</b> <code>a.mkv</code>", "<b>Size :</b> 5.00 MB", "<b>Duration :</b> 23 min 40 s", "<b>Format :</b> Matroska",
+		"<b>Resolution :</b> 1920x1080", "<b>Codec :</b> HEVC", "<b>Bit Depth :</b> 10bit", "<b>HDR :</b> HDR10",
+		"<b>Frame Rate :</b> 23.976 fps", "<blockquote expandable>⌬ <b>Audio 1</b>", "<b>Channels :</b> 2",
+		"⌬ <b>Audio 2</b>", "<b>Language :</b> Japanese", "⌬ <b>Subtitle 1</b>",
+	} {
+		if !strings.Contains(msg, w) {
+			t.Fatalf("missing %q in:\n%s", w, msg)
+		}
 	}
-	want := "Duration=23 min 40 s|Format=Matroska|Video=HEVC, 1920x1080, 23.976 fps, 10bit, HDR|Audio=AAC LC 2ch ×2 (Hindi, Japanese)|Subtitles=English"
-	if strings.Join(got, "|") != want {
-		t.Fatalf("got %s", strings.Join(got, "|"))
+	if strings.Count(msg, "<blockquote") != strings.Count(msg, "</blockquote>") {
+		t.Fatal("quotes not balanced")
 	}
-	if rows := mediaSummary("Input #0, matroska, from 'x':\n  Duration: 00:23:40.00, start: 0.0\n"); len(rows) != 0 {
-		t.Fatalf("ffprobe text: %v", rows)
+	ff := mediaInfoMessage("a.mkv", 0, "Input #0, matroska, from 'x':\n  Duration: 00:23:40.00, start: 0.0\n")
+	if strings.Contains(ff, "expandable") || !strings.Contains(ff, "Name") {
+		t.Fatalf("ffprobe text: %s", ff)
 	}
+	t.Log("\n" + msg)
 }

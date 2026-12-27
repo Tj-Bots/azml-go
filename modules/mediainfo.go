@@ -211,33 +211,7 @@ func (m *MediaInfoModule) sendMediaInfo(ctx context.Context, peer tg.InputPeerCl
 		return
 	}
 
-	// a short summary in a tree: Name, Size, then what mediainfo found (Duration, Format, Video, Audio, Subtitles)
-	rows := [][2]string{{"Name", "<code>" + telegram.EscapeHTML(fileName) + "</code>"}}
-	if size > 0 {
-		rows = append(rows, [2]string{"Size", ext.GetReadableFileSize(size)})
-	}
-	for _, r := range mediaSummary(infoText) {
-		rows = append(rows, [2]string{r[0], telegram.EscapeHTML(r[1])})
-	}
-	var sb strings.Builder
-	sb.WriteString("㊂ <b><u>MediaInfo :</u></b>\n\n<blockquote>")
-	for i, r := range rows {
-		mark := "<b>┊</b>"
-		switch {
-		case len(rows) == 1:
-			mark = "◈"
-		case i == 0:
-			mark = "<b>╭</b>"
-		case i == len(rows)-1:
-			mark = "<b>╰</b>"
-		}
-		if i > 0 {
-			sb.WriteString("\n")
-		}
-		sb.WriteString(mark + " <b>" + r[0] + " :</b> " + r[1])
-	}
-	sb.WriteString("</blockquote>")
-	respText := sb.String()
+	respText := mediaInfoMessage(fileName, size, infoText)
 	btn := telegram.NewButtonMaker()
 	btn.UButtonStyled("📃 MediaInfo", pageURL, "primary")
 	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", userID), "danger")
@@ -509,91 +483,120 @@ func parseMediaInfoText(out string) []miSection {
 
 var miDigits = regexp.MustCompile(`\D+`)
 
-// mediaSummary: the short lines of the /mediainfo message, from the mediainfo text.
-// Nothing when the text is not mediainfo's (the ffprobe fallback).
-func mediaSummary(out string) [][2]string {
-	var rows [][2]string
-	var video string
+// miTree: rows as a tree (╭ ┊ ╰), one row = ◈
+func miTree(rows [][2]string) string {
+	var sb strings.Builder
+	for i, r := range rows {
+		mark := "<b>┊</b>"
+		switch {
+		case len(rows) == 1:
+			mark = "<b>╰</b>"
+		case i == 0:
+			mark = "<b>╭</b>"
+		case i == len(rows)-1:
+			mark = "<b>╰</b>"
+		}
+		if i > 0 {
+			sb.WriteString("\n")
+		}
+		sb.WriteString(mark + " <b>" + r[0] + " :</b> " + r[1])
+	}
+	return sb.String()
+}
+
+// miBitrate: "1 990 kb/s" -> "1990 kbps"
+func miBitrate(v string) string {
+	if v == "" {
+		return ""
+	}
+	v = strings.ReplaceAll(v, "kb/s", "kbps")
+	v = strings.ReplaceAll(v, "Mb/s", "Mbps")
+	f := strings.Fields(v)
+	if len(f) < 2 {
+		return v
+	}
+	return strings.TrimSuffix(strings.Join(f[:len(f)-1], ""), ".0") + " " + f[len(f)-1]
+}
+
+// mediaInfoMessage: the /mediainfo message. The file (Name, Size, Duration, Format), the video,
+// then every audio and subtitle track together in one collapsed quote.
+func mediaInfoMessage(fileName string, size int64, out string) string {
+	esc := telegram.EscapeHTML
+	add := func(rows *[][2]string, k, v string) {
+		if strings.TrimSpace(v) != "" {
+			*rows = append(*rows, [2]string{k, esc(strings.TrimSpace(v))})
+		}
+	}
+	file := [][2]string{{"Name", "<code>" + esc(fileName) + "</code>"}}
+	if size > 0 {
+		add(&file, "Size", ext.GetReadableFileSize(size))
+	}
+	var video [][2]string
 	var audio, subs []miSection
-	for _, s := range parseMediaInfoText(out) {
+	secs := parseMediaInfoText(out)
+	for _, s := range secs {
 		switch s.kind {
 		case "General":
-			if d := s.kv["Duration"]; d != "" {
-				rows = append(rows, [2]string{"Duration", d})
-			}
-			if f := s.kv["Format"]; f != "" {
-				rows = append(rows, [2]string{"Format", f})
-			}
+			add(&file, "Duration", s.kv["Duration"])
+			add(&file, "Format", s.kv["Format"])
 		case "Video":
-			if video != "" {
+			if video != nil {
 				continue
-			}
-			parts := []string{}
-			if f := s.kv["Format"]; f != "" {
-				parts = append(parts, f)
 			}
 			w, h := miDigits.ReplaceAllString(s.kv["Width"], ""), miDigits.ReplaceAllString(s.kv["Height"], "")
 			if w != "" && h != "" {
-				parts = append(parts, w+"x"+h)
+				add(&video, "Resolution", w+"x"+h)
+			}
+			add(&video, "Codec", s.kv["Format"])
+			if bd := miDigits.ReplaceAllString(s.kv["Bit depth"], ""); bd != "" {
+				add(&video, "Bit Depth", bd+"bit")
+			}
+			add(&video, "Chroma", s.kv["Chroma subsampling"])
+			if hdr := s.kv["HDR format"]; strings.Contains(hdr, "Dolby Vision") {
+				add(&video, "HDR", "Dolby Vision")
+			} else if hdr != "" {
+				add(&video, "HDR", "HDR10")
 			}
 			if fr := strings.Fields(s.kv["Frame rate"]); len(fr) > 0 {
-				parts = append(parts, strings.TrimSuffix(strings.TrimSuffix(fr[0], "0"), ".00")+" fps")
+				add(&video, "Frame Rate", fr[0]+" fps")
 			}
-			if bd := miDigits.ReplaceAllString(s.kv["Bit depth"], ""); bd != "" && bd != "8" {
-				parts = append(parts, bd+"bit")
-			}
-			if hdr := s.kv["HDR format"]; hdr != "" {
-				if strings.Contains(hdr, "Dolby Vision") {
-					parts = append(parts, "Dolby Vision")
-				} else {
-					parts = append(parts, "HDR")
-				}
-			}
-			video = strings.Join(parts, ", ")
+			add(&video, "Bitrate", miBitrate(s.kv["Bit rate"]))
 		case "Audio":
 			audio = append(audio, s)
 		case "Text":
 			subs = append(subs, s)
 		}
 	}
-	if video != "" {
-		rows = append(rows, [2]string{"Video", video})
+	text := "㊂ <b><u>MediaInfo :</u></b>\n\n<blockquote>" + miTree(file) + "</blockquote>"
+	if len(video) > 0 {
+		text += "\n<blockquote>" + miTree(video) + "</blockquote>"
 	}
-	langs := func(list []miSection) string {
-		var out []string
-		seen := map[string]bool{}
-		for _, s := range list {
-			if l := s.kv["Language"]; l != "" && !seen[l] {
-				seen[l] = true
-				out = append(out, l)
-			}
-		}
-		if len(out) > 6 {
-			out = append(out[:6], fmt.Sprintf("+%d", len(out)-6))
-		}
-		return strings.Join(out, ", ")
+	if len(secs) == 0 { // not mediainfo's text (ffprobe fallback): only the file
+		return text
 	}
-	if len(audio) > 0 {
-		a := audio[0].kv["Format"]
-		if ch := miDigits.ReplaceAllString(audio[0].kv["Channel(s)"], ""); ch != "" {
-			a += " " + ch + "ch"
+	var tracks []string
+	for i, s := range audio {
+		var rows [][2]string
+		add(&rows, "Format", s.kv["Format"])
+		ch := miDigits.ReplaceAllString(s.kv["Channel(s)"], "")
+		if l := s.kv["Channel layout"]; ch != "" && l != "" {
+			ch += " (" + l + ")"
 		}
-		if len(audio) > 1 {
-			a += fmt.Sprintf(" ×%d", len(audio))
-		}
-		if l := langs(audio); l != "" {
-			a += " (" + l + ")"
-		}
-		if strings.TrimSpace(a) != "" {
-			rows = append(rows, [2]string{"Audio", strings.TrimSpace(a)})
-		}
+		add(&rows, "Channels", ch)
+		add(&rows, "Bitrate", miBitrate(s.kv["Bit rate"]))
+		add(&rows, "Language", s.kv["Language"])
+		add(&rows, "Title", s.kv["Title"])
+		tracks = append(tracks, fmt.Sprintf("⌬ <b>Audio %d</b>\n%s", i+1, miTree(rows)))
 	}
-	if len(subs) > 0 {
-		l := langs(subs)
-		if l == "" {
-			l = fmt.Sprintf("%d", len(subs))
-		}
-		rows = append(rows, [2]string{"Subtitles", l})
+	for i, s := range subs {
+		var rows [][2]string
+		add(&rows, "Format", s.kv["Format"])
+		add(&rows, "Language", s.kv["Language"])
+		add(&rows, "Title", s.kv["Title"])
+		tracks = append(tracks, fmt.Sprintf("⌬ <b>Subtitle %d</b>\n%s", i+1, miTree(rows)))
 	}
-	return rows
+	if len(subs) == 0 {
+		tracks = append(tracks, "⌬ <i>No embedded subtitles</i>")
+	}
+	return text + "\n<blockquote expandable>" + strings.Join(tracks, "\n\n") + "</blockquote>"
 }

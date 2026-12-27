@@ -127,7 +127,7 @@ func (m *MediaInfoModule) HandleMediaInfo(ctx context.Context, peer tg.InputPeer
 				_ = m.sender.EditMessage(ctx, peer, waitID, fmt.Sprintf("× <b>Failed to read the file:</b> <code>%s</code>", telegram.EscapeHTML(err.Error())), telegram.CloseMarkup(msg.UserID))
 				return
 			}
-			m.sendMediaInfo(ctx, peer, waitID, msg.UserID, fileName, destFile)
+			m.sendMediaInfo(ctx, peer, waitID, msg.UserID, fileName, destFile, doc.Size)
 		}()
 		return
 	}
@@ -189,12 +189,19 @@ func (m *MediaInfoModule) HandleMediaInfo(ctx context.Context, peer tg.InputPeer
 			fileName = "Media_File"
 		}
 
-		m.sendMediaInfo(ctx, peer, waitID, msg.UserID, fileName, destFile)
+		// the whole size: "Content-Range: bytes 0-1048576/TOTAL", or Content-Length of a full answer
+		var total int64
+		if cr := resp.Header.Get("Content-Range"); strings.Contains(cr, "/") {
+			total, _ = strconv.ParseInt(cr[strings.LastIndex(cr, "/")+1:], 10, 64)
+		} else if resp.StatusCode == http.StatusOK && resp.ContentLength > 0 {
+			total = resp.ContentLength
+		}
+		m.sendMediaInfo(ctx, peer, waitID, msg.UserID, fileName, destFile, total)
 	}()
 }
 
 // sendMediaInfo runs mediainfo on the file and posts the result (Telegraph page when possible).
-func (m *MediaInfoModule) sendMediaInfo(ctx context.Context, peer tg.InputPeerClass, waitID int, userID int64, fileName, destFile string) {
+func (m *MediaInfoModule) sendMediaInfo(ctx context.Context, peer tg.InputPeerClass, waitID int, userID int64, fileName, destFile string, size int64) {
 	infoText := runMediaInfo(destFile)
 	formattedHTML := formatMediaInfoHTML(fileName, infoText)
 
@@ -204,7 +211,33 @@ func (m *MediaInfoModule) sendMediaInfo(ctx context.Context, peer tg.InputPeerCl
 		return
 	}
 
-	respText := fmt.Sprintf("㊂ <b><u>MediaInfo :</u></b>\n\n<blockquote>◈ <b>Name :</b> <code>%s</code></blockquote>", telegram.EscapeHTML(fileName))
+	// a short summary in a tree: Name, Size, then what mediainfo found (Duration, Format, Video, Audio, Subtitles)
+	rows := [][2]string{{"Name", "<code>" + telegram.EscapeHTML(fileName) + "</code>"}}
+	if size > 0 {
+		rows = append(rows, [2]string{"Size", ext.GetReadableFileSize(size)})
+	}
+	for _, r := range mediaSummary(infoText) {
+		rows = append(rows, [2]string{r[0], telegram.EscapeHTML(r[1])})
+	}
+	var sb strings.Builder
+	sb.WriteString("㊂ <b><u>MediaInfo :</u></b>\n\n<blockquote>")
+	for i, r := range rows {
+		mark := "<b>┊</b>"
+		switch {
+		case len(rows) == 1:
+			mark = "◈"
+		case i == 0:
+			mark = "<b>╭</b>"
+		case i == len(rows)-1:
+			mark = "<b>╰</b>"
+		}
+		if i > 0 {
+			sb.WriteString("\n")
+		}
+		sb.WriteString(mark + " <b>" + r[0] + " :</b> " + r[1])
+	}
+	sb.WriteString("</blockquote>")
+	respText := sb.String()
 	btn := telegram.NewButtonMaker()
 	btn.UButtonStyled("📃 MediaInfo", pageURL, "primary")
 	btn.IButtonStyled("Close", fmt.Sprintf("start_close %d", userID), "danger")
@@ -438,4 +471,129 @@ func randomLetters(n int) string {
 		b[i] = letters[rand.Intn(len(letters))]
 	}
 	return string(b)
+}
+
+// miSection: one block of the mediainfo text ("Video", "Audio #2" ...) with its "Key : Value" lines
+type miSection struct {
+	kind string
+	kv   map[string]string
+}
+
+func parseMediaInfoText(out string) []miSection {
+	var secs []miSection
+	for _, line := range strings.Split(strings.ReplaceAll(out, "\r", ""), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		i := strings.Index(line, " : ")
+		if i < 0 {
+			if !strings.Contains(line, ":") { // a title line
+				kind := strings.TrimSpace(line)
+				if j := strings.Index(kind, " #"); j > 0 {
+					kind = kind[:j]
+				}
+				secs = append(secs, miSection{kind: kind, kv: map[string]string{}})
+			}
+			continue
+		}
+		if len(secs) == 0 {
+			continue
+		}
+		k, v := strings.TrimSpace(line[:i]), strings.TrimSpace(line[i+3:])
+		if _, ok := secs[len(secs)-1].kv[k]; !ok {
+			secs[len(secs)-1].kv[k] = v
+		}
+	}
+	return secs
+}
+
+var miDigits = regexp.MustCompile(`\D+`)
+
+// mediaSummary: the short lines of the /mediainfo message, from the mediainfo text.
+// Nothing when the text is not mediainfo's (the ffprobe fallback).
+func mediaSummary(out string) [][2]string {
+	var rows [][2]string
+	var video string
+	var audio, subs []miSection
+	for _, s := range parseMediaInfoText(out) {
+		switch s.kind {
+		case "General":
+			if d := s.kv["Duration"]; d != "" {
+				rows = append(rows, [2]string{"Duration", d})
+			}
+			if f := s.kv["Format"]; f != "" {
+				rows = append(rows, [2]string{"Format", f})
+			}
+		case "Video":
+			if video != "" {
+				continue
+			}
+			parts := []string{}
+			if f := s.kv["Format"]; f != "" {
+				parts = append(parts, f)
+			}
+			w, h := miDigits.ReplaceAllString(s.kv["Width"], ""), miDigits.ReplaceAllString(s.kv["Height"], "")
+			if w != "" && h != "" {
+				parts = append(parts, w+"x"+h)
+			}
+			if fr := strings.Fields(s.kv["Frame rate"]); len(fr) > 0 {
+				parts = append(parts, strings.TrimSuffix(strings.TrimSuffix(fr[0], "0"), ".00")+" fps")
+			}
+			if bd := miDigits.ReplaceAllString(s.kv["Bit depth"], ""); bd != "" && bd != "8" {
+				parts = append(parts, bd+"bit")
+			}
+			if hdr := s.kv["HDR format"]; hdr != "" {
+				if strings.Contains(hdr, "Dolby Vision") {
+					parts = append(parts, "Dolby Vision")
+				} else {
+					parts = append(parts, "HDR")
+				}
+			}
+			video = strings.Join(parts, ", ")
+		case "Audio":
+			audio = append(audio, s)
+		case "Text":
+			subs = append(subs, s)
+		}
+	}
+	if video != "" {
+		rows = append(rows, [2]string{"Video", video})
+	}
+	langs := func(list []miSection) string {
+		var out []string
+		seen := map[string]bool{}
+		for _, s := range list {
+			if l := s.kv["Language"]; l != "" && !seen[l] {
+				seen[l] = true
+				out = append(out, l)
+			}
+		}
+		if len(out) > 6 {
+			out = append(out[:6], fmt.Sprintf("+%d", len(out)-6))
+		}
+		return strings.Join(out, ", ")
+	}
+	if len(audio) > 0 {
+		a := audio[0].kv["Format"]
+		if ch := miDigits.ReplaceAllString(audio[0].kv["Channel(s)"], ""); ch != "" {
+			a += " " + ch + "ch"
+		}
+		if len(audio) > 1 {
+			a += fmt.Sprintf(" ×%d", len(audio))
+		}
+		if l := langs(audio); l != "" {
+			a += " (" + l + ")"
+		}
+		if strings.TrimSpace(a) != "" {
+			rows = append(rows, [2]string{"Audio", strings.TrimSpace(a)})
+		}
+	}
+	if len(subs) > 0 {
+		l := langs(subs)
+		if l == "" {
+			l = fmt.Sprintf("%d", len(subs))
+		}
+		rows = append(rows, [2]string{"Subtitles", l})
+	}
+	return rows
 }

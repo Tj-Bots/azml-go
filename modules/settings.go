@@ -445,39 +445,9 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 		caption = telegram.EscapeHTML(u.Caption)
 	}
 
-	prefix := "Not Exists"
-	if u.Prefix != "" {
-		prefix = telegram.EscapeHTML(u.Prefix)
-	}
-
-	suffix := "Not Exists"
-	if u.Suffix != "" {
-		suffix = telegram.EscapeHTML(u.Suffix)
-	}
-
 	dumps := "Not Exists"
 	if u.DumpChatID != 0 {
 		dumps = fmt.Sprintf("%d", u.DumpChatID)
-	}
-
-	remnameAuto := "Not Exists"
-	if u.RemnameAuto != "" {
-		remnameAuto = telegram.EscapeHTML(u.RemnameAuto)
-	}
-
-	remnameRegex := "Not Exists"
-	if u.RemnameRegex != "" {
-		remnameRegex = telegram.EscapeHTML(u.RemnameRegex)
-	}
-
-	renameMethod := "Auto Rename"
-	if u.RenameMethod == "regex" {
-		renameMethod = "Regex"
-	}
-
-	autorename := "Disabled"
-	if u.Autorename {
-		autorename = "Enabled"
 	}
 
 	autoThumb := "Disabled"
@@ -496,13 +466,8 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 		"<b>┊</b> <b>Equal Splits :</b> <i>%s</i>\n"+
 		"<b>┊</b> <b>Media Group :</b> <i>%s</i>\n"+
 		"<b>┊</b> <b>Leech Caption :</b> <code>%s</code>\n"+
-		"<b>┊</b> <b>Leech Prefix :</b> <code>%s</code>\n"+
-		"<b>┊</b> <b>Leech Suffix :</b> <code>%s</code>\n"+
+		"<b>┊</b> <b>Leech Rename :</b> <i>%s</i>\n"+
 		"<b>┊</b> <b>Leech Dumps :</b> <code>%s</code>\n"+
-		"<b>┊</b> <b>AutoRename Template :</b> <code>%s</code>\n"+
-		"<b>┊</b> <b>Regex Remname :</b> <code>%s</code>\n"+
-		"<b>┊</b> <b>Rename Method :</b> <i>%s</i>\n"+
-		"<b>┊</b> <b>AutoRename :</b> <i>%s</i>\n"+
 		"<b>┊</b> <b>Auto Thumbnail :</b> <i>%s</i>\n"+
 		"<b>┊</b> <b>Leech Metadata :</b> <code>%s</code>\n"+
 		"<b>┊</b> <b>Caption Font :</b> <i>%s</i>\n"+
@@ -512,8 +477,8 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 		"<b>╰</b> <b>Sample Video :</b> <i>%s</i></blockquote>",
 		"Leech Settings",
 		nameTag, dlStr, ltype, thumbStatus, splitSize, equalSplits, mediaGroup,
-		caption, prefix, suffix, dumps, remnameAuto, remnameRegex, renameMethod,
-		autorename, autoThumb, metadata, capFontName(u.CapFont), excludedText(u.ExcludedExts), shotsText(u.Screenshots), onOff(u.AutoLeech), sampleText(u.SampleSec))
+		caption, leechRenameSummary(u), dumps,
+		autoThumb, metadata, capFontName(u.CapFont), excludedText(u.ExcludedExts), shotsText(u.Screenshots), onOff(u.AutoLeech), sampleText(u.SampleSec))
 
 	btn := telegram.NewButtonMaker()
 	// ✓ and green: a toggle that is on, or a value that is set (like the Python bot)
@@ -565,10 +530,10 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 // buildAutoLeechMenu: /us → Leech → Auto Leech.
 func (m *SettingsModule) buildAutoLeechMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
 	text := "㊂ <b><u>Auto Leech Settings :</u></b>\n\n" +
-		"➲ <b>Auto Leech :</b> <i>" + onOff(u.AutoLeech) + "</i>\n" +
-		"➲ <b>Auto Flags :</b> " + autoFlagsText(u) + "\n" +
-		"➲ <b>Name From Caption :</b> <i>" + onOff(u.AutoCapName) + "</i>\n\n" +
-		"➲ <b>Description :</b> <i>Every link or file you send is leeched without a command. In a group only your own messages</i>"
+		"<blockquote><b>╭</b> <b>Auto Leech :</b> <i>" + onOff(u.AutoLeech) + "</i>\n" +
+		"<b>┊</b> <b>Auto Flags :</b> " + autoFlagsText(u) + "\n" +
+		"<b>╰</b> <b>Name From Caption :</b> <i>" + onOff(u.AutoCapName) + "</i></blockquote>\n\n" +
+		"<i>Every link or file you send is leeched without a command. In a group only your own messages.</i>"
 	btn := telegram.NewButtonMaker()
 	toggle := func(label string, on bool, data string) { // ✓ and green when on, like the Leech page
 		if on {
@@ -779,10 +744,17 @@ func metaSummary(u *types.UserSettings) string {
 
 func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
 	text := "㊂ <b><u>Metadata Settings :</u></b>\n\n"
-	for _, k := range metaPages {
-		text += "➲ <b>" + k[1] + " Metadata :</b> " + metaValText(u, k[0]) + "\n"
+	text += "<blockquote>"
+	for i, k := range metaPages {
+		mark := "<b>┊</b>"
+		if i == 0 {
+			mark = "<b>╭</b>"
+		} else if i == len(metaPages)-1 {
+			mark = "<b>╰</b>"
+		}
+		text += mark + " <b>" + k[1] + " Metadata :</b> " + metaValText(u, k[0]) + "\n"
 	}
-	text += "\n➲ <b>Description :</b> <i>Simple is one value for the whole file. Global, Video, Audio and Subtitle set each part of the file, and are used instead of Simple</i>"
+	text = strings.TrimSuffix(text, "\n") + "</blockquote>\n\n<i>Simple is one value for the whole file. Global, Video, Audio and Subtitle set each part of the file, and are used instead of Simple.</i>"
 
 	btn := telegram.NewButtonMaker()
 	for i, k := range metaPages {
@@ -2638,6 +2610,18 @@ func leechRenameMode(u *types.UserSettings) string {
 		return "Remname"
 	}
 	return "Template"
+}
+
+// leechRenameSummary: one line for the Leech Settings text, e.g. "Remname, Prefix, Suffix"
+func leechRenameSummary(u *types.UserSettings) string {
+	parts := []string{leechRenameMode(u)}
+	if u.Prefix != "" {
+		parts = append(parts, "Prefix")
+	}
+	if u.Suffix != "" {
+		parts = append(parts, "Suffix")
+	}
+	return strings.Join(parts, ", ")
 }
 
 // buildLeechRenameMenu: everything that changes the leech file name, in one menu

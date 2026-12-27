@@ -534,16 +534,11 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 	toggle("Leech Splits", u.SplitSize != 0, fmt.Sprintf("userset %d split_size", u.UserID))
 	toggle("Caption", u.Caption != "", fmt.Sprintf("userset %d lcaption", u.UserID))
 	btn.Row()
-	toggle("Prefix", u.Prefix != "", fmt.Sprintf("userset %d lprefix", u.UserID))
-	toggle("Suffix", u.Suffix != "", fmt.Sprintf("userset %d lsuffix", u.UserID))
-	btn.Row()
-	toggle("AutoRename Template", u.RemnameAuto != "", fmt.Sprintf("userset %d lremname_auto", u.UserID))
-	toggle("Regex Remname", u.RemnameRegex != "", fmt.Sprintf("userset %d lremname_regex", u.UserID))
-	btn.Row()
+	// Rename: Prefix, Suffix, Remname, AutoRename Template and the rename mode, all in one menu
+	toggle("Rename", u.Prefix != "" || u.Suffix != "" || u.Autorename, fmt.Sprintf("userset %d lrename", u.UserID))
 	toggle("Dump", u.DumpChatID != 0, fmt.Sprintf("userset %d ldump", u.UserID))
-	toggle("Metadata", metaSummary(u) != "Not Exists", fmt.Sprintf("userset %d lmeta", u.UserID))
 	btn.Row()
-	toggle("AutoRename", u.Autorename, fmt.Sprintf("userset %d autorename", u.UserID))
+	toggle("Metadata", metaSummary(u) != "Not Exists", fmt.Sprintf("userset %d lmeta", u.UserID))
 	toggle("Auto Thumbnail", u.AutoThumbOn(config.Get().AutoThumbnail), fmt.Sprintf("userset %d auto_thumb", u.UserID))
 	btn.Row()
 	toggle("Caption Font", u.CapFont != "", fmt.Sprintf("userset %d capfont", u.UserID))
@@ -556,13 +551,8 @@ func (m *SettingsModule) buildLeechMenu(u *types.UserSettings, userName string) 
 	toggle("Caption Above", u.CapAbove, fmt.Sprintf("userset %d capabove", u.UserID))
 	btn.Row()
 	toggle("Media Store", u.MediaStoreOn(config.Get().MediaStore), fmt.Sprintf("userset %d media_store", u.UserID))
-	if u.RenameMethod == "regex" {
-		btn.IButton("Rename Method: Regex", fmt.Sprintf("userset %d rename_method", u.UserID))
-	} else {
-		btn.IButton("Rename Method: Auto", fmt.Sprintf("userset %d rename_method", u.UserID))
-	}
-	btn.Row()
 	toggle("Auto Leech", u.AutoLeech, fmt.Sprintf("userset %d autoleech", u.UserID))
+	btn.Row()
 	toggle("Thumb Watermark", u.WMOn, fmt.Sprintf("userset %d lwm", u.UserID))
 	btn.Row()
 	btn.IButtonStyled("Back", fmt.Sprintf("userset %d main", u.UserID), "primary")
@@ -699,7 +689,7 @@ func (m *SettingsModule) buildPrefixMenu(u *types.UserSettings) (string, *telegr
 		prefix)
 
 	btn := telegram.NewButtonMaker()
-	stdMenuButtons(btn, u.UserID, "Prefix", "edit_lprefix", "del_lprefix", u.Prefix != "")
+	stdMenuButtonsTo(btn, u.UserID, "Prefix", "edit_lprefix", "del_lprefix", u.Prefix != "", "lrename")
 	return text, btn
 }
 
@@ -715,7 +705,7 @@ func (m *SettingsModule) buildSuffixMenu(u *types.UserSettings) (string, *telegr
 		suffix)
 
 	btn := telegram.NewButtonMaker()
-	stdMenuButtons(btn, u.UserID, "Suffix", "edit_lsuffix", "del_lsuffix", u.Suffix != "")
+	stdMenuButtonsTo(btn, u.UserID, "Suffix", "edit_lsuffix", "del_lsuffix", u.Suffix != "", "lrename")
 	return text, btn
 }
 
@@ -731,7 +721,7 @@ func (m *SettingsModule) buildAutoRenameMenu(u *types.UserSettings) (string, *te
 		tmpl)
 
 	btn := telegram.NewButtonMaker()
-	stdMenuButtons(btn, u.UserID, "AutoRename", "edit_lremname_auto", "del_lremname_auto", u.RemnameAuto != "")
+	stdMenuButtonsTo(btn, u.UserID, "AutoRename", "edit_lremname_auto", "del_lremname_auto", u.RemnameAuto != "", "lrename")
 	return text, btn
 }
 
@@ -747,7 +737,7 @@ func (m *SettingsModule) buildRegexMenu(u *types.UserSettings) (string, *telegra
 		regexVal)
 
 	btn := telegram.NewButtonMaker()
-	stdMenuButtons(btn, u.UserID, "Remname", "edit_lremname_regex", "del_lremname_regex", u.RemnameRegex != "")
+	stdMenuButtonsTo(btn, u.UserID, "Remname", "edit_lremname_regex", "del_lremname_regex", u.RemnameRegex != "", "lrename")
 	return text, btn
 }
 
@@ -978,6 +968,23 @@ func (m *SettingsModule) HandleCallback(ctx context.Context, peer tg.InputPeerCl
 		_ = ext.DB.SaveUser(u)
 		_ = m.sender.AnswerCallback(ctx, queryID, map[bool]string{true: "USER mode: your token.pickle / rclone.conf", false: "OWNER mode: the bot's token.pickle / rclone.conf"}[u.UserTokens], false)
 		text, btn := m.buildMirrorHostMenu(u)
+		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
+	case "lrename", "lrename_mode":
+		note := ""
+		if action == "lrename_mode" { // Off -> Remname -> Template -> Off
+			switch leechRenameMode(u) {
+			case "Off":
+				u.Autorename, u.RenameMethod = true, "regex"
+			case "Remname":
+				u.Autorename, u.RenameMethod = true, "auto"
+			default:
+				u.Autorename = false
+			}
+			_ = ext.DB.SaveUser(u)
+			note = "Rename Mode: " + leechRenameMode(u)
+		}
+		_ = m.sender.AnswerCallback(ctx, queryID, note, false)
+		text, btn := m.buildLeechRenameMenu(u)
 		_ = m.sender.EditMessageWithButtons(ctx, peer, msgID, text, btn, 2)
 	case "mrename":
 		_ = m.sender.AnswerCallback(ctx, queryID, "", false)
@@ -2054,6 +2061,11 @@ func (m *SettingsModule) showEditPrompt(ctx context.Context, peer tg.InputPeerCl
 }
 
 func stdMenuButtons(btn *telegram.ButtonMaker, uid int64, name, editAction, delAction string, isSet bool) {
+	stdMenuButtonsTo(btn, uid, name, editAction, delAction, isSet, "leech")
+}
+
+// stdMenuButtonsTo: the same, Back goes to the given menu
+func stdMenuButtonsTo(btn *telegram.ButtonMaker, uid int64, name, editAction, delAction string, isSet bool, back string) {
 	label := "Set " + name
 	if isSet {
 		label = "Change " + name
@@ -2063,7 +2075,7 @@ func stdMenuButtons(btn *telegram.ButtonMaker, uid int64, name, editAction, delA
 		btn.IButton("↻ Delete", fmt.Sprintf("userset %d %s", uid, delAction))
 	}
 	btn.Row()
-	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", uid), "primary")
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d %s", uid, back), "primary")
 	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", uid), "danger")
 	btn.Row()
 }
@@ -2617,6 +2629,55 @@ func rcStatus(u *types.UserSettings, cfg *config.Config) string {
 }
 
 // buildRenameMenu: /us → Mirror Settings → Rename (Prefix, Suffix, Remname of mirrored files).
+// leechRenameMode: how the leech file name is changed: "Off", "Remname" (regex) or "Template"
+func leechRenameMode(u *types.UserSettings) string {
+	switch {
+	case !u.Autorename:
+		return "Off"
+	case u.RenameMethod == "regex":
+		return "Remname"
+	}
+	return "Template"
+}
+
+// buildLeechRenameMenu: everything that changes the leech file name, in one menu
+func (m *SettingsModule) buildLeechRenameMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
+	val := func(s string) string {
+		if s == "" {
+			return "Not Exists"
+		}
+		return telegram.EscapeHTML(s)
+	}
+	mode := leechRenameMode(u)
+	text := "㊂ <b><u>Leech Rename :</u></b>\n\n" +
+		"<blockquote><b>╭</b> <b>Prefix :</b> <code>" + val(u.Prefix) + "</code>\n" +
+		"<b>┊</b> <b>Suffix :</b> <code>" + val(u.Suffix) + "</code>\n" +
+		"<b>┊</b> <b>Remname :</b> <code>" + val(u.RemnameRegex) + "</code>\n" +
+		"<b>┊</b> <b>AutoRename Template :</b> <code>" + val(u.RemnameAuto) + "</code>\n" +
+		"<b>╰</b> <b>Rename Mode :</b> <i>" + mode + "</i></blockquote>\n\n" +
+		"<i>Rename Mode chooses what renames your files: <b>Remname</b> (old:new rules) or the <b>Template</b>. Off = none of them. Prefix and Suffix always work.</i>"
+	btn := telegram.NewButtonMaker()
+	toggle := func(label string, on bool, data string) {
+		if on {
+			btn.IButtonStyled("✓ "+label, data, "success")
+		} else {
+			btn.IButton(label, data)
+		}
+	}
+	toggle("Prefix", u.Prefix != "", fmt.Sprintf("userset %d lprefix", u.UserID))
+	toggle("Suffix", u.Suffix != "", fmt.Sprintf("userset %d lsuffix", u.UserID))
+	btn.Row()
+	toggle("Remname", u.RemnameRegex != "", fmt.Sprintf("userset %d lremname_regex", u.UserID))
+	toggle("AutoRename Template", u.RemnameAuto != "", fmt.Sprintf("userset %d lremname_auto", u.UserID))
+	btn.Row()
+	toggle("Rename Mode: "+mode, mode != "Off", fmt.Sprintf("userset %d lrename_mode", u.UserID))
+	btn.Row()
+	btn.IButtonStyled("Back", fmt.Sprintf("userset %d leech", u.UserID), "primary")
+	btn.IButtonStyled("Close", fmt.Sprintf("userset %d close", u.UserID), "danger")
+	btn.Row()
+	return text, btn
+}
+
 func (m *SettingsModule) buildRenameMenu(u *types.UserSettings) (string, *telegram.ButtonMaker) {
 	val := func(s string) string {
 		if s == "" {

@@ -59,7 +59,7 @@ func TestRenderAllMenus(t *testing.T) {
 		for name, fn := range map[string]func(*types.UserSettings) (string, *telegram.ButtonMaker){
 			"split": sm.buildSplitSizeMenu, "caption": sm.buildCaptionMenu, "prefix": sm.buildPrefixMenu,
 			"suffix": sm.buildSuffixMenu, "autorename": sm.buildAutoRenameMenu, "regex": sm.buildRegexMenu,
-			"dump": sm.buildDumpMenu, "metadata": sm.buildMetadataMenu,
+			"dump": sm.buildDumpMenu, "metadata": sm.buildMetadataMenu, "lrename": sm.buildLeechRenameMenu,
 		} {
 			tx, b := fn(u)
 			out.WriteString(render("us "+name, tx, b, 2))

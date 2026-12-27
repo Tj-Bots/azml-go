@@ -2650,12 +2650,12 @@ func (m *SettingsModule) buildLeechRenameMenu(u *types.UserSettings) (string, *t
 	}
 	mode := leechRenameMode(u)
 	text := "㊂ <b><u>Leech Rename :</u></b>\n\n" +
-		"➲ <b>Prefix :</b> <code>" + val(u.Prefix) + "</code>\n" +
-		"➲ <b>Suffix :</b> <code>" + val(u.Suffix) + "</code>\n" +
-		"➲ <b>Remname :</b> <code>" + val(u.RemnameRegex) + "</code>\n" +
-		"➲ <b>AutoRename Template :</b> <code>" + val(u.RemnameAuto) + "</code>\n" +
-		"➲ <b>Rename Mode :</b> <i>" + mode + "</i>\n\n" +
-		"➲ <b>Description :</b> <i>Rename Mode chooses what renames your files: Remname (old:new rules) or the Template. Off = none of them. Prefix and Suffix always work</i>"
+		"<blockquote><b>╭</b> <b>Prefix :</b> <code>" + val(u.Prefix) + "</code>\n" +
+		"<b>┊</b> <b>Suffix :</b> <code>" + val(u.Suffix) + "</code>\n" +
+		"<b>┊</b> <b>Remname :</b> <code>" + val(u.RemnameRegex) + "</code>\n" +
+		"<b>┊</b> <b>AutoRename Template :</b> <code>" + val(u.RemnameAuto) + "</code>\n" +
+		"<b>╰</b> <b>Rename Mode :</b> <i>" + mode + "</i></blockquote>\n\n" +
+		"<i>Rename Mode chooses what renames your files: <b>Remname</b> (old:new rules) or the <b>Template</b>. Off = none of them. Prefix and Suffix always work.</i>"
 	btn := telegram.NewButtonMaker()
 	toggle := func(label string, on bool, data string) {
 		if on {

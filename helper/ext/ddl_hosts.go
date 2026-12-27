@@ -11,14 +11,14 @@ import (
 	"time"
 )
 
-// GDFlix (gdflix.*/file/...), HubCloud (hubcloud.*/drive/... or /video/...) and HubDrive
+// GDFlix (gdflix.*/file/...), HubCloud (hubcloud.*/drive/..., /video/... or /box/...) and HubDrive
 // (hubdrive.*/file/...), DriveSeed / DriveLeech (*/file/...), any domain or subdomain
 
 const hostUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 var (
 	gdflixLinkRe   = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*gdflix\.[a-z.]+/file/[a-z0-9]+`)
-	hubcloudLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubcloud\.[a-z.]+/(?:drive|video)/[a-z0-9]+`)
+	hubcloudLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubcloud\.[a-z.]+/(?:drive|video|box)/[a-z0-9]+`)
 	driveseedRe    = regexp.MustCompile(`(?i)^(https?://(?:[a-z0-9-]+\.)*(?:driveseed|driveleech)\.[a-z.]+)/(?:file|zfile|wfile)/([a-z0-9]+)`)
 	hubdriveLinkRe = regexp.MustCompile(`(?i)^https?://(?:[a-z0-9-]+\.)*hubdrive\.[a-z.]+/file/[a-z0-9]+`)
 	hrefRe         = regexp.MustCompile(`(?i)href\s*=\s*["']([^"']+)["']`)
@@ -170,6 +170,14 @@ func extractHubCloud(link string) (string, error) {
 			if strings.Contains(l, "hubcloud.php") {
 				gen = l
 				break
+			}
+		}
+		if gen == "" { // /box/ pages: the same link with a token (?t=...)
+			for _, l := range pageLinks(page, base) {
+				if u, err := url.Parse(l); err == nil && u.Query().Get("t") != "" && u.Path == resp.Request.URL.Path {
+					gen = l
+					break
+				}
 			}
 		}
 	}

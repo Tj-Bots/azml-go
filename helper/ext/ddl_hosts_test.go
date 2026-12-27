@@ -12,6 +12,7 @@ func TestIsHostDDL(t *testing.T) {
 		"https://driveseed.org/file/XM2JaeoRjssaM44Hiwt4": true,
 		"https://driveleech.net/file/abc":                 true,
 		"https://example.com/file/abc":                    false,
+		"https://hubcloud.mov/box/opddtws4xce5lt4":        true,
 		"https://gdflix.vip/login":                        false,
 	} {
 		if got := IsHostDDL(l); got != want {

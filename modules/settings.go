@@ -533,7 +533,7 @@ func (m *SettingsModule) buildAutoLeechMenu(u *types.UserSettings) (string, *tel
 		"<blockquote><b>╭</b> <b>Auto Leech :</b> <i>" + onOff(u.AutoLeech) + "</i>\n" +
 		"<b>┊</b> <b>Auto Flags :</b> " + autoFlagsText(u) + "\n" +
 		"<b>╰</b> <b>Name From Caption :</b> <i>" + onOff(u.AutoCapName) + "</i></blockquote>\n\n" +
-		"<i>Every link or file you send is leeched without a command. In a group only your own messages.</i>"
+		"➲ <b>Description :</b> <i>Every link or file you send is leeched without a command. In a group only your own messages</i>"
 	btn := telegram.NewButtonMaker()
 	toggle := func(label string, on bool, data string) { // ✓ and green when on, like the Leech page
 		if on {
@@ -754,7 +754,7 @@ func (m *SettingsModule) buildMetadataMenu(u *types.UserSettings) (string, *tele
 		}
 		text += mark + " <b>" + k[1] + " Metadata :</b> " + metaValText(u, k[0]) + "\n"
 	}
-	text = strings.TrimSuffix(text, "\n") + "</blockquote>\n\n<i>Simple is one value for the whole file. Global, Video, Audio and Subtitle set each part of the file, and are used instead of Simple.</i>"
+	text = strings.TrimSuffix(text, "\n") + "</blockquote>\n\n➲ <b>Description :</b> <i>Simple is one value for the whole file. Global, Video, Audio and Subtitle set each part of the file, and are used instead of Simple</i>"
 
 	btn := telegram.NewButtonMaker()
 	for i, k := range metaPages {
@@ -2639,7 +2639,7 @@ func (m *SettingsModule) buildLeechRenameMenu(u *types.UserSettings) (string, *t
 		"<b>┊</b> <b>Remname :</b> <code>" + val(u.RemnameRegex) + "</code>\n" +
 		"<b>┊</b> <b>AutoRename Template :</b> <code>" + val(u.RemnameAuto) + "</code>\n" +
 		"<b>╰</b> <b>Rename Mode :</b> <i>" + mode + "</i></blockquote>\n\n" +
-		"<i>Rename Mode chooses what renames your files: <b>Remname</b> (old:new rules) or the <b>Template</b>. Off = none of them. Prefix and Suffix always work.</i>"
+		"➲ <b>Description :</b> <i>Rename Mode chooses what renames your files: Remname (old:new rules) or the Template. Off = none of them. Prefix and Suffix always work</i>"
 	btn := telegram.NewButtonMaker()
 	toggle := func(label string, on bool, data string) {
 		if on {
@@ -2673,7 +2673,7 @@ func (m *SettingsModule) buildRenameMenu(u *types.UserSettings) (string, *telegr
 		"<blockquote><b>╭</b> <b>Mirror Prefix :</b> <code>" + val(u.MPrefix) + "</code>\n" +
 		"<b>┊</b> <b>Mirror Suffix :</b> <code>" + val(u.MSuffix) + "</code>\n" +
 		"<b>╰</b> <b>Mirror Remname :</b> <code>" + val(u.MRemname) + "</code></blockquote>\n\n" +
-		"<i>The name of your mirrored files (GDrive, RClone, DDL).</i>"
+		"➲ <b>Description :</b> <i>The name of your mirrored files (GDrive, RClone, DDL)</i>"
 	btn := telegram.NewButtonMaker()
 	toggle := func(label string, on bool, data string) {
 		if on {

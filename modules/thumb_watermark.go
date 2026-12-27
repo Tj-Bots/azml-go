@@ -47,7 +47,7 @@ func (m *SettingsModule) buildWMMenu(u *types.UserSettings) (string, *telegram.B
 		"<b>┊</b> <b>Position :</b> <i>" + ext.WMPosName(u) + "</i>\n" +
 		"<b>┊</b> <b>Size :</b> <i>" + ext.WMSizeName(u) + "</i>\n" +
 		fmt.Sprintf("<b>╰</b> <b>Opacity :</b> <i>%d%%</i></blockquote>\n\n", ext.WMOpacityOf(u)) +
-		"<i>A text or a logo on the thumbnail of your leeched files. Only the thumbnail, the file itself is not touched.</i>"
+		"➲ <b>Description :</b> <i>A text or a logo on the thumbnail of your leeched files. Only the thumbnail, the file itself is not touched</i>"
 	btn := telegram.NewButtonMaker()
 	toggle := func(label string, on bool, data string) {
 		if on {

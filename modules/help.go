@@ -473,7 +473,7 @@ func logCaption() string {
 }
 
 // pasteAPI: the TJ Files paste of the Python bot (web_paste).
-const pasteAPI = "https://tjfiles.tjbots.chatgpt.site/api/"
+const pasteAPI = "https://paste.tjbots.top/api/"
 
 // logButton: Log Display (the last lines as a message) or Web Paste (the whole log as a link).
 func (m *HelpModule) logButton(ctx context.Context, peer tg.InputPeerClass, queryID int64, msgID int, uid int64, display bool) {

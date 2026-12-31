@@ -81,10 +81,48 @@ var vtPrompts = map[string]vtPrompt{
 func vtStripMeta(path string) {
 	for _, video := range vtVideos(path) {
 		base, ext := strings.TrimSuffix(video, filepath.Ext(video)), filepath.Ext(video)
-		// global tags and stream titles go, languages stay
-		vtReplace(video, base+".vt"+ext, []string{"-i", video, "-map", "0", "-map_metadata:g", "-1",
-			"-metadata:s", "title=", "-metadata:s", "handler_name=", "-c", "copy"})
+		vtReplace(video, base+".vt"+ext, stripMetaArgs(video, probeStreams(video)))
 	}
+}
+
+// stripMetaArgs: every tag goes (global, chapters stay) and every tag of the video, audio and
+// subtitle streams; only the language stays. Cover images go too; fonts and other attachments
+// stay as they are (a subtitle may need them).
+func stripMetaArgs(video string, streams []probeStream) []string {
+	args := []string{"-i", video}
+	var meta []string
+	out := 0
+	for _, s := range streams {
+		image := s.CodecName == "mjpeg" || s.CodecName == "png" || s.CodecName == "bmp" || s.CodecName == "webp"
+		if (s.CodecType == "video" && (s.Disposition.AttachedPic == 1 || image)) ||
+			(s.CodecType == "attachment" && (image || strings.HasPrefix(strings.ToLower(probeTag(s.Tags, "mimetype")), "image/"))) {
+			continue
+		}
+		args = append(args, "-map", fmt.Sprintf("0:%d", s.Index))
+		if s.CodecType != "attachment" {
+			meta = append(meta, fmt.Sprintf("-map_metadata:s:%d", out), "-1")
+			if l := probeTag(s.Tags, "language"); l != "" {
+				meta = append(meta, fmt.Sprintf("-metadata:s:%d", out), "language="+l)
+			}
+		}
+		out++
+	}
+	if out == 0 { // could not read the streams
+		return []string{"-i", video, "-map", "0", "-map_metadata", "-1", "-c", "copy"}
+	}
+	args = append(args, "-map_metadata", "-1")
+	args = append(args, meta...)
+	return append(args, "-c", "copy")
+}
+
+// probeTag: a tag of a stream, whatever the case of its name (Matroska writes them in capitals).
+func probeTag(tags map[string]string, name string) string {
+	for k, v := range tags {
+		if strings.EqualFold(k, name) {
+			return v
+		}
+	}
+	return ""
 }
 
 // vtShift moves the audio ("a") or subtitle ("s") streams by sec seconds.
@@ -142,11 +180,14 @@ func vtChapters(path, mode string) {
 }
 
 type probeStream struct {
-	Index     int               `json:"index"`
-	CodecType string            `json:"codec_type"`
-	CodecName string            `json:"codec_name"`
-	Channels  int               `json:"channels"`
-	Tags      map[string]string `json:"tags"`
+	Index       int    `json:"index"`
+	CodecType   string `json:"codec_type"`
+	CodecName   string `json:"codec_name"`
+	Channels    int    `json:"channels"`
+	Disposition struct {
+		AttachedPic int `json:"attached_pic"`
+	} `json:"disposition"`
+	Tags map[string]string `json:"tags"`
 }
 
 func probeStreams(p string) []probeStream {

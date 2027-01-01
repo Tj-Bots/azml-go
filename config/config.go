@@ -293,7 +293,7 @@ func buildConfig() Config {
 		ButtonIcons:               getEnvBool("BUTTON_ICONS", false),
 		NewznabURL:                getEnv("NEWZNAB_URL", ""),
 		NewznabAPI:                getEnv("NEWZNAB_API", ""),
-		StatusHeader:              getEnv("STATUS_HEADER", `<blockquote><a href="https://t.me/Tj_Bots">𝙏𝙟 𝘽𝙤𝙩𝙨</a> • <a href="https://t.me/Tj_Leech_Group">𝙇𝙚𝙚𝙘𝙝 𝙂𝙧𝙤𝙪𝙥</a> • <a href="https://t.me/Tj_Leech">𝙐𝙥𝙙𝙖𝙩𝙚𝙨</a></blockquote>`),
+		StatusHeader:              getEnv("STATUS_HEADER", ""),
 		CleanLogMsg:               getEnvBool("CLEAN_LOG_MSG", false),
 		UserTimeInterval:          getEnvInt("USER_TIME_INTERVAL", 0),
 		DisableTorrents:           getEnvBool("DISABLE_TORRENTS", true),

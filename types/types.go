@@ -176,6 +176,7 @@ type MessageContext struct {
 	SameDirKey  string // -m: the shared folder of this -i / -b run
 	Internal    bool   // started by the bot itself (-i run): no time interval check
 	YtdlQuality string // set for /ytdl tasks (used by Retry)
+	YtdlTitle   string // the title the quality menu read (the name in /status until the file is known)
 	IsZip       bool
 	IsUnzip     bool
 	IsMirror    bool

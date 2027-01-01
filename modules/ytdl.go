@@ -174,7 +174,7 @@ func (m *YtdlModule) showQualities(peer tg.InputPeerClass, msg *types.MessageCon
 	}
 
 	p := &ytdlPending{msg: msg, link: link, peer: peer, created: time.Now(), info: info,
-		groups: ytdlGroups(info.Formats), uid: msg.UserID, key: ext.RandomHex(4)}
+		groups: ytdlGroups(info.Formats, info.Duration), uid: msg.UserID, key: ext.RandomHex(4)}
 	ytdlMu.Lock()
 	for k, old := range ytdlPendMap {
 		if time.Since(old.created) > ytdlTimeout*2 {
@@ -207,7 +207,7 @@ func (m *YtdlModule) showQualities(peer tg.InputPeerClass, msg *types.MessageCon
 
 // ytdlGroups groups the formats like the Python bot: "<height>p<fps>-<ext>" for video,
 // "<acodec>-<ext>" for audio, every group with its bit rates.
-func ytdlGroups(formats []downloader.YtFormat) []ytdlGroup {
+func ytdlGroups(formats []downloader.YtFormat, duration float64) []ytdlGroup {
 	var groups []ytdlGroup
 	idx := map[string]int{}
 	isM4a := false
@@ -215,9 +215,12 @@ func ytdlGroups(formats []downloader.YtFormat) []ytdlGroup {
 		if f.Tbr <= 0 {
 			continue
 		}
-		size := f.Size
+		size := int64(f.Size)
 		if size == 0 {
-			size = f.Approx
+			size = int64(f.Approx)
+		}
+		if size == 0 && duration > 0 { // many sites give no size: the bit rate over the duration
+			size = int64(f.Tbr * 1000 / 8 * duration)
 		}
 		var name, format string
 		switch {
@@ -252,6 +255,14 @@ func ytdlGroups(formats []downloader.YtFormat) []ytdlGroup {
 		groups[i].tbrs = append(groups[i].tbrs, ytdlRate{tbr: f.Tbr, size: size, format: format})
 	}
 	return groups
+}
+
+// ytSizeLabel: " (12.50MB)" on a quality button, nothing when the size is not known.
+func ytSizeLabel(size int64) string {
+	if size <= 0 {
+		return ""
+	}
+	return " (" + ext.GetReadableFileSize(size) + ")"
 }
 
 func (p *ytdlPending) cb(parts ...string) string {
@@ -315,7 +326,7 @@ func (p *ytdlPending) mainMenu() (string, *telegram.ButtonMaker) {
 	}
 	for i, g := range p.groups {
 		if len(g.tbrs) == 1 {
-			items = append(items, [2]string{fmt.Sprintf("%s (%s)", g.name, ext.GetReadableFileSize(g.tbrs[0].size)), p.cb("sel", fmt.Sprint(i), "0")})
+			items = append(items, [2]string{g.name + ytSizeLabel(g.tbrs[0].size), p.cb("sel", fmt.Sprint(i), "0")})
 		} else {
 			items = append(items, [2]string{g.name, p.cb("dict", fmt.Sprint(i))})
 		}
@@ -332,7 +343,7 @@ func (p *ytdlPending) bitrateMenu(i int) (string, *telegram.ButtonMaker) {
 	var items [][2]string
 	g := p.groups[i]
 	for j, r := range g.tbrs {
-		items = append(items, [2]string{fmt.Sprintf("%gK (%s)", r.tbr, ext.GetReadableFileSize(r.size)), p.cb("sel", fmt.Sprint(i), fmt.Sprint(j))})
+		items = append(items, [2]string{fmt.Sprintf("%gK", r.tbr) + ytSizeLabel(r.size), p.cb("sel", fmt.Sprint(i), fmt.Sprint(j))})
 	}
 	grid(btn, 2, items)
 	p.footer(btn, "back")
@@ -459,6 +470,9 @@ func (m *YtdlModule) HandleYtdlCallback(ctx context.Context, peer tg.InputPeerCl
 	ytdlMu.Unlock()
 	_ = m.sender.AnswerCallback(ctx, queryID, "Starting...", false)
 	_ = m.sender.DeleteMessage(ctx, peer, []int{msgID})
+	if p.info != nil && !p.info.IsPlaylist {
+		p.msg.YtdlTitle = p.info.Title
+	}
 	m.start(p.peer, p.msg, p.link, quality)
 }
 

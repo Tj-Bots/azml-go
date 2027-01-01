@@ -615,7 +615,11 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 		}
 		uTask.SetEngine(ext.EngineName("ytdlp"))
 		if opt.CustomName == "" {
-			uTask.SetName("yt-dlp Media")
+			if msg.YtdlTitle != "" {
+				uTask.SetName(msg.YtdlTitle)
+			} else {
+				uTask.SetName("yt-dlp Media")
+			}
 		}
 	}
 
@@ -1003,6 +1007,9 @@ func (m *LeechModule) processLeechPipeline(peer tg.InputPeerClass, msg *types.Me
 	} else if opt.Ytdl {
 		uTask.SetStatus(types.StatusDownloading, ext.EngineName("ytdlp"))
 		yt := downloader.NewYtDlpDownloader()
+		if opt.CustomName == "" { // the real name as soon as yt-dlp says which file it writes
+			yt.OnName = uTask.SetName
+		}
 		var file string
 		file, dlErr = yt.Download(ctx, link, taskDir, opt.YtdlFormat, func(curr, total int64, speed float64, eta string) {
 			if speed > maxDLSpeed {

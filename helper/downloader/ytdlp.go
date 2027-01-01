@@ -27,7 +27,13 @@ var (
 	ytMergerReg   = regexp.MustCompile(`\[Merger\] Merging formats into "(.+)"`)
 )
 
-type YtDlpDownloader struct{}
+type YtDlpDownloader struct {
+	// OnName gets the name of the file as soon as yt-dlp says where it writes.
+	OnName func(name string)
+}
+
+// ytPartTag: ".f137" / ".fhls-1080" before the extension of a stream that is merged later.
+var ytPartTag = regexp.MustCompile(`\.f[\w-]+(\.[A-Za-z0-9]+)$`)
 
 func NewYtDlpDownloader() *YtDlpDownloader {
 	return &YtDlpDownloader{}
@@ -101,11 +107,16 @@ func (y *YtDlpDownloader) Download(ctx context.Context, link, outDir, customForm
 
 	scanner := bufio.NewScanner(stdout)
 	var downloadedFile string
+	named := false
 
 	for scanner.Scan() {
 		line := scanner.Text()
 		if m := ytDestReg.FindStringSubmatch(line); len(m) > 1 {
 			downloadedFile = m[1]
+			if y.OnName != nil && !named { // the first file: the video (the audio part comes after it)
+				named = true
+				y.OnName(ytPartTag.ReplaceAllString(filepath.Base(m[1]), "$1"))
+			}
 		}
 		if m := ytMergerReg.FindStringSubmatch(line); len(m) > 1 {
 			downloadedFile = m[1]
@@ -259,8 +270,8 @@ type YtFormat struct {
 	Height   int     `json:"height"`
 	Fps      float64 `json:"fps"`
 	Tbr      float64 `json:"tbr"`
-	Size     int64   `json:"filesize"`
-	Approx   int64   `json:"filesize_approx"`
+	Size     float64 `json:"filesize"` // yt-dlp writes a fraction here sometimes
+	Approx   float64 `json:"filesize_approx"`
 }
 
 // YtFormatInfo is what the quality menu needs.
@@ -401,3 +412,6 @@ func cleanDirectName(path, link string) string {
 	}
 	return dst
 }
+
+// ParseYtJSON reads the output of yt-dlp -J (for tests outside this package).
+func ParseYtJSON(out []byte) (*YtFormatInfo, error) { return parseYtJSON(out) }

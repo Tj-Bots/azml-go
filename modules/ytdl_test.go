@@ -51,7 +51,7 @@ func TestYtdlMenu(t *testing.T) {
 		{ID: "399", Ext: "mp4", VideoExt: "mp4", Vcodec: "av01", Acodec: "none", Height: 1080, Fps: 30, Tbr: 2000},
 		{ID: "sb0", Ext: "mhtml", VideoExt: "none", Acodec: "none"},
 	}}
-	p := &ytdlPending{info: info, groups: ytdlGroups(info.Formats), uid: 42, key: "abcd", created: time.Now()}
+	p := &ytdlPending{info: info, groups: ytdlGroups(info.Formats, info.Duration), uid: 42, key: "abcd", created: time.Now()}
 	text, btn := p.mainMenu()
 	if !strings.Contains(text, "A &lt;b&gt; &amp; c") || !strings.Contains(text, "Duration") {
 		t.Fatalf("bad text: %s", text)
@@ -138,5 +138,22 @@ func TestSafeYtOpts(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(bad, " "), "--exec") || !strings.Contains(strings.Join(bad, " "), "rm -rf /") {
 		t.Fatalf("dropped: %v", bad)
+	}
+}
+
+func TestYtdlSizeFallback(t *testing.T) {
+	info, err := downloader.ParseYtJSON([]byte(`{"title":"x","duration":100,"formats":[
+		{"format_id":"1","ext":"mp4","video_ext":"mp4","height":720,"fps":30,"tbr":800},
+		{"format_id":"2","ext":"mp4","video_ext":"mp4","height":480,"fps":30,"tbr":400,"filesize_approx":1234.5},
+		{"format_id":"3","ext":"mp4","video_ext":"mp4","height":360,"fps":30,"tbr":200,"filesize":999}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := ytdlGroups(info.Formats, info.Duration)
+	if len(g) != 3 || g[0].tbrs[0].size != 10000000 || g[1].tbrs[0].size != 1234 || g[2].tbrs[0].size != 999 {
+		t.Fatalf("sizes: %+v", g)
+	}
+	if ytSizeLabel(0) != "" || ytSizeLabel(1024) == "" {
+		t.Fatal("label")
 	}
 }
